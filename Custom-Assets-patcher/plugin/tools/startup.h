@@ -28,14 +28,6 @@ private:
     HANDLE value_;
 };
 
-inline std::filesystem::path module_path(HMODULE module = nullptr) {
-    std::wstring value(32768, L'\0');
-    DWORD count = GetModuleFileNameW(module, value.data(), static_cast<DWORD>(value.size()));
-    if (!count || count >= value.size()) throw std::runtime_error("couldnt locate executable or dll");
-    value.resize(count);
-    return std::filesystem::weakly_canonical(value);
-}
-
 inline Handle validate_startup_parent(const std::filesystem::path &game_root, DWORD pid) {
     Handle snapshot(CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0));
     if (snapshot.get() == INVALID_HANDLE_VALUE) throw std::runtime_error("could not check startup parent");

@@ -28,7 +28,7 @@ fs::path executable_path() {
     const DWORD length = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
     if (!length || length >= buffer.size()) throw PatcherError("could not find the patcher's own path");
     buffer.resize(length);
-    return fs::weakly_canonical(fs::path(buffer));
+    return fs::path(buffer);
 #else
     return fs::weakly_canonical(fs::current_path() / "custom-assets-patcher");
 #endif
