@@ -1,0 +1,6 @@
+{
+    "name": "Astropath",
+    "author": "fviuff",
+    "version": "1.0.0",
+    "description": "Steam peer to peer messages and shared state for other mods, does nothing on its own"
+}
