@@ -1,0 +1,13 @@
+{
+  "schema":1,
+  "compiler":{"name":"DarktideGLBCompiler","version":"0.3.0-beta"},
+  "target":{"id":"darktide"},
+  "roots":[{"type":"unit","name":"content/mods/spray/spray_decal"}],
+  "resources":[
+    {"key":{"type":"material","name":"content/mods/spray/spray_decal_material_0_shader"},"file":{"path":"spray_decal_material_0_shader.material","size":68},"stream":{"file":{"path":"data/am/dba701e1853cb9f5","size":17616}}},
+    {"key":{"type":"texture","name":"content/mods/spray/spray_decal_material_0_base_color"},"file":{"path":"spray_decal_material_0_base_color.texture","size":366},"stream":{"file":{"path":"data/am/11113829442a9331.stream","size":265}}},
+    {"key":{"type":"material","name":"content/mods/spray/spray_decal_material_0"},"file":{"path":"spray_decal_material_0.material","size":68},"stream":{"file":{"path":"data/am/6619f5e1730ce246","size":120}}},
+    {"key":{"type":"unit","name":"content/mods/spray/spray_decal"},"file":{"path":"spray_decal.unit","size":1447}}
+  ],
+  "external_resources":[]
+}

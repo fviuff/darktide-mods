@@ -1,0 +1,33 @@
+{
+ "schema": 1,
+ "compiler": {
+  "name": "wwise_sounds.py (dev)"
+ },
+ "target": {
+  "id": "darktide",
+  "name": "Warhammer 40,000: Darktide"
+ },
+ "roots": [
+  {
+   "type": "wwise_event",
+   "name": "wwise/events/spray/play_spray"
+  }
+ ],
+ "resources": [
+  {
+   "key": {
+    "type": "wwise_event",
+    "name": "wwise/events/spray/play_spray"
+   },
+   "name_hash": "c57ff44b0cea8baf",
+   "file": {
+    "path": "play_spray.wwise_event",
+    "size": 538097,
+    "crc32": "ec0003c5"
+   },
+   "stream": null,
+   "dependencies": []
+  }
+ ],
+ "external_resources": []
+}
