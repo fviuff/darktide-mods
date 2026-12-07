@@ -109,15 +109,46 @@ local function unequip(overlay, slot_name)
     PACKAGES.retire(record.lease)
 end
 
+-- Headgear deform source of the hat that is actually shown
+local function shown_head_mesh_source(ext, desired, hidden)
+    local head = desired.slot_gear_head
+
+    if not head and not hidden.slot_gear_head then
+        local profile = ext._player:profile()
+
+        head = profile and profile.loadout and profile.loadout.slot_gear_head
+    end
+
+    return head and head.deform_mesh_source
+end
+
+-- Only items with headgear deforms depend on the hat
+local function head_key(item, head_mesh_source)
+    return item.headgear_deform_items and head_mesh_source or nil
+end
+
 local function equip(overlay, slot_name, item, lease)
     local ext = overlay.ext
     local slot = overlay.equipment[slot_name]
+    local profile = ext._player:profile()
     local deform_override_items = item.deform_override_items and table.clone(item.deform_override_items) or {}
-    local wrap_deform_item = PlayerCharacterBody.wrap_deform_item_name_from_profile(ext._player:profile())
+    local wrap_deform_item = PlayerCharacterBody.body_wrap_deform_item_name(profile)
+    local face_profile = {
+        loadout = {
+            slot_gear_head = { deform_mesh_source = overlay.head_mesh_source },
+        },
+    }
+    local face_deform_items = PlayerCharacterBody.face_wrap_deform_item_names(item, face_profile)
 
     -- Same deform list as _equip_item_to_slot
     if wrap_deform_item then
         deform_override_items[#deform_override_items + 1] = wrap_deform_item
+    end
+
+    if face_deform_items then
+        for i = 1, #face_deform_items do
+            deform_override_items[#deform_override_items + 1] = face_deform_items[i]
+        end
     end
 
     local ok, err = pcall(
@@ -148,6 +179,7 @@ local function equip(overlay, slot_name, item, lease)
     overlay.slots[slot_name] = {
         item = item,
         signature = item.npclook_visual_signature,
+        head_key = head_key(item, overlay.head_mesh_source),
         lease = lease,
     }
 
@@ -263,6 +295,8 @@ function Overlay.sync(ext, desired, hidden)
     local first_error
     local loading = false
 
+    overlay.head_mesh_source = shown_head_mesh_source(ext, desired, hidden)
+
     -- Old pieces go first, new ones wait for their packages
     for i = #order, 1, -1 do
         local slot_name = order[i]
@@ -282,7 +316,8 @@ function Overlay.sync(ext, desired, hidden)
         local item = desired[slot_name]
         local current = overlay.slots[slot_name]
 
-        if item and current and current.signature == item.npclook_visual_signature then
+        if item and current and current.signature == item.npclook_visual_signature
+            and current.head_key == head_key(item, overlay.head_mesh_source) then
             retire_pending(overlay, slot_name)
         elseif item then
             local lease, lease_error, lease_loading = ready_lease(overlay, slot_name, item)
@@ -328,9 +363,13 @@ end
 function Overlay.matches(ext, desired, hidden)
     local overlay = ext and overlays[ext._unit]
     local slots = overlay and overlay.slots or {}
+    local head_mesh_source = ext and next(desired) and shown_head_mesh_source(ext, desired, hidden) or nil
 
     for slot_name, item in pairs(desired) do
-        if not slots[slot_name] or slots[slot_name].signature ~= item.npclook_visual_signature then
+        local record = slots[slot_name]
+
+        if not record or record.signature ~= item.npclook_visual_signature
+            or record.head_key ~= head_key(item, head_mesh_source) then
             return false, slot_name
         end
     end

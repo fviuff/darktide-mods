@@ -254,6 +254,7 @@ local PREFERRED_LOOK_SLOT_ORDER = {
     "slot_body_face",
     "slot_body_hair",
     "slot_body_hair_color",
+    "slot_body_hair_color_secondary",
     "slot_body_face_hair",
     "slot_body_face_hair_color",
     "slot_body_face_tattoo",
@@ -323,7 +324,7 @@ local OVERFLOW_SLOTS = {
 
 local REPLACE_BODY_SUPPRESS = {
     "slot_body_torso", "slot_body_arms", "slot_body_legs",
-    "slot_body_hair", "slot_body_hair_color",
+    "slot_body_hair", "slot_body_hair_color", "slot_body_hair_color_secondary",
     "slot_body_face_hair", "slot_body_face_hair_color",
     "slot_body_tattoo", "slot_body_face_tattoo",
     "slot_body_face_scar", "slot_body_face_makeup",
@@ -4484,6 +4485,7 @@ local STUDIO_SLOT_LABELS = {
     slot_body_face = loc("slot_face"),
     slot_body_hair = loc("slot_hair"),
     slot_body_hair_color = loc("slot_hair_color"),
+    slot_body_hair_color_secondary = loc("slot_secondary_hair_color"),
     slot_body_face_hair = loc("slot_facial_hair"),
     slot_body_face_hair_color = loc("slot_facial_hair_color"),
     slot_body_face_tattoo = loc("slot_face_tattoo"),
