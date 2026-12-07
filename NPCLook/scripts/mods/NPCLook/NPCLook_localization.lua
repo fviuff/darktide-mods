@@ -514,6 +514,11 @@ return {
         ru = "ВТОРИЧНЫЕ ГЛАЗА",
         ["zh-cn"] = "次级眼部",
     },
+    slot_secondary_hair_color = {
+        en = "SECONDARY HAIR COLOR",
+        ru = "ВТОРИЧНЫЙ ЦВЕТ ВОЛОС",
+        ["zh-cn"] = "次级发色",
+    },
     slot_secondary_skin = {
         en = "SECONDARY SKIN",
         ru = "ВТОРИЧНАЯ КОЖА",
