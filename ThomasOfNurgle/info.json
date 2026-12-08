@@ -1,0 +1,12 @@
+{
+    "name": "Thomas Of Nurgle",
+    "author": "fviuff",
+    "version": "1.1.0",
+    "description": "Thomas the Tank Engine (from Thomas & Friends) by Thomas the Tank Engine 1000, CC-BY-4.0",
+    "order": {
+        "require": ["CustomAssets"],
+        "this_before": [],
+        "this_after": ["CustomAssets"]
+    },
+    "localization": {}
+}

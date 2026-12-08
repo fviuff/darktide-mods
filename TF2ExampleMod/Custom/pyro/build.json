@@ -1,0 +1,15 @@
+{
+  "roots":[{"type":"unit","name":"content/mods/tf2examplemod/pyro"}],
+  "resources":[
+    {"key":{"type":"bones","name":"content/mods/tf2examplemod/pyro_bones"},"file":{"path":"pyro_bones.bones"}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/pyro_material_0_bc"},"file":{"path":"pyro_material_0_bc.texture"},"stream":{"file":{"path":"data/am/e32f0ce177a36155.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/pyro_material_0_nm"},"file":{"path":"pyro_material_0_nm.texture"},"stream":{"file":{"path":"data/am/d623820ff678e326.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/pyro_material_0_orm"},"file":{"path":"pyro_material_0_orm.texture"},"stream":{"file":{"path":"data/am/1a1183f6a168d111.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/pyro_material_0"},"file":{"path":"pyro_material_0.material"},"stream":{"file":{"path":"data/am/16e36e13bc47c5b1"}}},
+    {"key":{"type":"unit","name":"content/mods/tf2examplemod/pyro"},"file":{"path":"pyro.unit"}}
+  ],
+  "external_resources":[
+    {"key":{"type":"material","name":"#ID[cfe7f61e8e475a1a]"}},
+    {"key":{"type":"material","name":"content/parent_materials/substance_basic"}}
+  ]
+}

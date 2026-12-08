@@ -1,0 +1,27 @@
+{
+  "roots":[{"type":"unit","name":"content/mods/tf2examplemod/spy"}],
+  "resources":[
+    {"key":{"type":"bones","name":"content/mods/tf2examplemod/spy_bones"},"file":{"path":"spy_bones.bones"}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/spy_material_0_bc"},"file":{"path":"spy_material_0_bc.texture"},"stream":{"file":{"path":"data/am/8ff53f17573b0e6f.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/spy_material_0_nm"},"file":{"path":"spy_material_0_nm.texture"},"stream":{"file":{"path":"data/am/725e6226e40bf1ee.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/spy_material_0_orm"},"file":{"path":"spy_material_0_orm.texture"},"stream":{"file":{"path":"data/am/6b312f568b67f8c6.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/spy_material_0"},"file":{"path":"spy_material_0.material"},"stream":{"file":{"path":"data/am/f99c00d5cd349427"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/spy_material_1_bc"},"file":{"path":"spy_material_1_bc.texture"},"stream":{"file":{"path":"data/am/741d4a37b35dd1bd.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/spy_material_1_nm"},"file":{"path":"spy_material_1_nm.texture"},"stream":{"file":{"path":"data/am/7b05d393b0b6839a.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/spy_material_1_orm"},"file":{"path":"spy_material_1_orm.texture"},"stream":{"file":{"path":"data/am/051a7cb5a5f8c114.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/spy_material_1"},"file":{"path":"spy_material_1.material"},"stream":{"file":{"path":"data/am/16d1d39be99cf0e0"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/spy_material_2_bc"},"file":{"path":"spy_material_2_bc.texture"},"stream":{"file":{"path":"data/am/3cf97ecc2e25433f.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/spy_material_2_nm"},"file":{"path":"spy_material_2_nm.texture"},"stream":{"file":{"path":"data/am/7ad84201d9275469.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/spy_material_2_orm"},"file":{"path":"spy_material_2_orm.texture"},"stream":{"file":{"path":"data/am/63e5b28aa521cc21.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/spy_material_2"},"file":{"path":"spy_material_2.material"},"stream":{"file":{"path":"data/am/fd7e96e2f00c1394"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/spy_material_3_bc"},"file":{"path":"spy_material_3_bc.texture"},"stream":{"file":{"path":"data/am/1fbda3c607e241a5.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/spy_material_3_nm"},"file":{"path":"spy_material_3_nm.texture"},"stream":{"file":{"path":"data/am/2f752f8b81d64a8c.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/spy_material_3_orm"},"file":{"path":"spy_material_3_orm.texture"},"stream":{"file":{"path":"data/am/1b41acffd0b014b2.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/spy_material_3"},"file":{"path":"spy_material_3.material"},"stream":{"file":{"path":"data/am/a86c29634c3732b3"}}},
+    {"key":{"type":"unit","name":"content/mods/tf2examplemod/spy"},"file":{"path":"spy.unit"}}
+  ],
+  "external_resources":[
+    {"key":{"type":"material","name":"#ID[cfe7f61e8e475a1a]"}},
+    {"key":{"type":"material","name":"content/parent_materials/substance_basic"}}
+  ]
+}

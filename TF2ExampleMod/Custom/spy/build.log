@@ -1,0 +1,19 @@
+compiled 4 primitive(s), 3512 vertices, 5360 triangles -> C:\Users\Frederik\Documents\config\Darktide_modding\AI BLENDER\COMPILED\tf2_refined\spy\spy.unit
+valid UNIT v115: 4 packed mesh primitive(s), 4 skinned, 130 SceneGraph node(s), 3512 vertices, 5360 triangles, 4 material slot(s), 0 physics actor(s), 186463 bytes
+approximation: material:0:ior_ignored
+approximation: material:0:specular_to_metalrough
+approximation: material:1:ior_ignored
+approximation: material:1:specular_to_metalrough
+approximation: material:2:ior_ignored
+approximation: material:2:specular_to_metalrough
+approximation: material:3:ior_ignored
+approximation: material:3:specular_to_metalrough
+note: Skin joints and inverse bind matrices were decoded for BONES/SkinDT native emission.
+note: material spy_head_red.004: retained the base surface and omitted the authored index of refraction [ior_ignored]
+note: material spy_head_red.004: approximated the dielectric specular lobe in the base metallic-roughness surface [specular_to_metalrough]
+note: material eyeball_l.023: retained the base surface and omitted the authored index of refraction [ior_ignored]
+note: material eyeball_l.023: approximated the dielectric specular lobe in the base metallic-roughness surface [specular_to_metalrough]
+note: material eyeball_r.028: retained the base surface and omitted the authored index of refraction [ior_ignored]
+note: material eyeball_r.028: approximated the dielectric specular lobe in the base metallic-roughness surface [specular_to_metalrough]
+note: material spy_red.004: retained the base surface and omitted the authored index of refraction [ior_ignored]
+note: material spy_red.004: approximated the dielectric specular lobe in the base metallic-roughness surface [specular_to_metalrough]

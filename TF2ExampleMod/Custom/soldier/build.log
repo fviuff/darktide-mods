@@ -1,0 +1,23 @@
+compiled 7 primitive(s), 6015 vertices, 8614 triangles -> C:\Users\Frederik\Documents\config\Darktide_modding\AI BLENDER\COMPILED\tf2_refined\soldier\soldier.unit
+valid UNIT v115: 7 packed mesh primitive(s), 7 skinned, 136 SceneGraph node(s), 6015 vertices, 8614 triangles, 5 material slot(s), 0 physics actor(s), 298093 bytes
+approximation: material:0:ior_ignored
+approximation: material:0:specular_to_metalrough
+approximation: material:1:ior_ignored
+approximation: material:1:specular_to_metalrough
+approximation: material:2:ior_ignored
+approximation: material:2:specular_to_metalrough
+approximation: material:3:ior_ignored
+approximation: material:3:specular_to_metalrough
+approximation: material:4:ior_ignored
+approximation: material:4:specular_to_metalrough
+note: Skin joints and inverse bind matrices were decoded for BONES/SkinDT native emission.
+note: material soldier_red.002: retained the base surface and omitted the authored index of refraction [ior_ignored]
+note: material soldier_red.002: approximated the dielectric specular lobe in the base metallic-roughness surface [specular_to_metalrough]
+note: material medals.002: retained the base surface and omitted the authored index of refraction [ior_ignored]
+note: material medals.002: approximated the dielectric specular lobe in the base metallic-roughness surface [specular_to_metalrough]
+note: material eyeball_l.015: retained the base surface and omitted the authored index of refraction [ior_ignored]
+note: material eyeball_l.015: approximated the dielectric specular lobe in the base metallic-roughness surface [specular_to_metalrough]
+note: material soldier_head_red.002: retained the base surface and omitted the authored index of refraction [ior_ignored]
+note: material soldier_head_red.002: approximated the dielectric specular lobe in the base metallic-roughness surface [specular_to_metalrough]
+note: material eyeball_r.017: retained the base surface and omitted the authored index of refraction [ior_ignored]
+note: material eyeball_r.017: approximated the dielectric specular lobe in the base metallic-roughness surface [specular_to_metalrough]

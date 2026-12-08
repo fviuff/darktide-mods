@@ -1,0 +1,208 @@
+{
+ "roots": [
+  {
+   "type": "particles",
+   "name": "content/mods/warp_fx/psyker/psyker_venting_2"
+  },
+  {
+   "type": "particles",
+   "name": "content/mods/warp_fx/psyker/psyker_venting"
+  }
+ ],
+ "resources": [
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_2500007e90f55a39_26b9f6d6"
+   },
+   "file": {
+    "path": "fx_tex_2500007e90f55a39_26b9f6d6.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_37c43f700e7993a2_c5d075d7"
+   },
+   "file": {
+    "path": "fx_tex_37c43f700e7993a2_c5d075d7.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/1f438d457dc2d4be.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_4b77d0f6c4964988_6f5b4c29"
+   },
+   "file": {
+    "path": "fx_tex_4b77d0f6c4964988_6f5b4c29.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/44b2f2cb50310606.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_6b0872521ede0e30_dd6c7446"
+   },
+   "file": {
+    "path": "fx_tex_6b0872521ede0e30_dd6c7446.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_7094f6d617ef94fd_1a60f308"
+   },
+   "file": {
+    "path": "fx_tex_7094f6d617ef94fd_1a60f308.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/d67c494d76c1a6d4.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_bbe6ead4f840b24c_4dbf243c"
+   },
+   "file": {
+    "path": "fx_bbe6ead4f840b24c_4dbf243c.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/c4be7aca5ad7b681"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_a6ad8a1995ba1c75_50a4a582"
+   },
+   "file": {
+    "path": "fx_tex_a6ad8a1995ba1c75_50a4a582.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_568ca4dfece781c5_545d35d4"
+   },
+   "file": {
+    "path": "shader_568ca4dfece781c5_545d35d4.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/16860755ca56c8b8"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_d516f85947af4619_26b9f6d6"
+   },
+   "file": {
+    "path": "fx_tex_d516f85947af4619_26b9f6d6.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_739dc660d64e803f_530e1e8d"
+   },
+   "file": {
+    "path": "fx_739dc660d64e803f_530e1e8d.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/3e828019c197e3b6"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_dbc78d9223242b59_65bb3f12"
+   },
+   "file": {
+    "path": "fx_tex_dbc78d9223242b59_65bb3f12.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/1adc36f19c7410d3.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_f5080836d5d7c71b_ed8a2833"
+   },
+   "file": {
+    "path": "fx_tex_f5080836d5d7c71b_ed8a2833.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/c3af1107e139c29b.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_f56c7706b867458e_ac75bb05"
+   },
+   "file": {
+    "path": "fx_tex_f56c7706b867458e_ac75bb05.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/2bbb7fc29d53b9d4.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_dd15da8a6a51e0ae_8d9694c7"
+   },
+   "file": {
+    "path": "fx_dd15da8a6a51e0ae_8d9694c7.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/3d8b7d4c2da4bbba"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "particles",
+    "name": "content/mods/warp_fx/psyker/psyker_venting"
+   },
+   "file": {
+    "path": "psyker_venting.particles"
+   }
+  },
+  {
+   "key": {
+    "type": "particles",
+    "name": "content/mods/warp_fx/psyker/psyker_venting_2"
+   },
+   "file": {
+    "path": "psyker_venting_2.particles"
+   }
+  }
+ ]
+}

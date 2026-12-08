@@ -1,0 +1,31 @@
+{
+  "roots":[{"type":"unit","name":"content/mods/tf2examplemod/soldier"}],
+  "resources":[
+    {"key":{"type":"bones","name":"content/mods/tf2examplemod/soldier_bones"},"file":{"path":"soldier_bones.bones"}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/soldier_material_0_bc"},"file":{"path":"soldier_material_0_bc.texture"},"stream":{"file":{"path":"data/am/1de23329a38cb2f4.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/soldier_material_0_nm"},"file":{"path":"soldier_material_0_nm.texture"},"stream":{"file":{"path":"data/am/b135eab29bec97e1.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/soldier_material_0_orm"},"file":{"path":"soldier_material_0_orm.texture"},"stream":{"file":{"path":"data/am/9ced7166960af783.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/soldier_material_0"},"file":{"path":"soldier_material_0.material"},"stream":{"file":{"path":"data/am/5eb700c6527ec44f"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/soldier_material_1_bc"},"file":{"path":"soldier_material_1_bc.texture"},"stream":{"file":{"path":"data/am/ac6370801bf3276e.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/soldier_material_1_nm"},"file":{"path":"soldier_material_1_nm.texture"},"stream":{"file":{"path":"data/am/12c5e3d48333b4c9.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/soldier_material_1_orm"},"file":{"path":"soldier_material_1_orm.texture"},"stream":{"file":{"path":"data/am/83c0d4fe569486c8.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/soldier_material_1"},"file":{"path":"soldier_material_1.material"},"stream":{"file":{"path":"data/am/82eb6235cc255898"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/soldier_material_2_bc"},"file":{"path":"soldier_material_2_bc.texture"},"stream":{"file":{"path":"data/am/34435ba16ebd3a73.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/soldier_material_2_nm"},"file":{"path":"soldier_material_2_nm.texture"},"stream":{"file":{"path":"data/am/f5fe3b9a04152473.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/soldier_material_2_orm"},"file":{"path":"soldier_material_2_orm.texture"},"stream":{"file":{"path":"data/am/2589bdea395b663f.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/soldier_material_2"},"file":{"path":"soldier_material_2.material"},"stream":{"file":{"path":"data/am/550a1ff2818ec592"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/soldier_material_3_bc"},"file":{"path":"soldier_material_3_bc.texture"},"stream":{"file":{"path":"data/am/5acb5aad97bae88e.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/soldier_material_3_nm"},"file":{"path":"soldier_material_3_nm.texture"},"stream":{"file":{"path":"data/am/ceb4c27366ac421b.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/soldier_material_3_orm"},"file":{"path":"soldier_material_3_orm.texture"},"stream":{"file":{"path":"data/am/0762af0692cafe65.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/soldier_material_3"},"file":{"path":"soldier_material_3.material"},"stream":{"file":{"path":"data/am/6a74c21c7655b2f7"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/soldier_material_4_bc"},"file":{"path":"soldier_material_4_bc.texture"},"stream":{"file":{"path":"data/am/74637072ebcb7c3c.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/soldier_material_4_nm"},"file":{"path":"soldier_material_4_nm.texture"},"stream":{"file":{"path":"data/am/e84cd838babec7cd.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/soldier_material_4_orm"},"file":{"path":"soldier_material_4_orm.texture"},"stream":{"file":{"path":"data/am/62a8656b7c7e93c5.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/soldier_material_4"},"file":{"path":"soldier_material_4.material"},"stream":{"file":{"path":"data/am/0338276c8791679b"}}},
+    {"key":{"type":"unit","name":"content/mods/tf2examplemod/soldier"},"file":{"path":"soldier.unit"}}
+  ],
+  "external_resources":[
+    {"key":{"type":"material","name":"#ID[cfe7f61e8e475a1a]"}},
+    {"key":{"type":"material","name":"content/parent_materials/substance_basic"}}
+  ]
+}

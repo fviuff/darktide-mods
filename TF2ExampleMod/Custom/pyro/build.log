@@ -1,0 +1,9 @@
+compiled 5 primitive(s), 3771 vertices, 4201 triangles -> C:\Users\Frederik\Documents\config\Darktide_modding\AI BLENDER\COMPILED\tf2_refined\pyro\pyro.unit
+valid UNIT v115: 5 packed mesh primitive(s), 5 skinned, 135 SceneGraph node(s), 3771 vertices, 4201 triangles, 1 material slot(s), 0 physics actor(s), 189855 bytes
+approximation: frontend_source_approximation
+approximation: material:0:ior_ignored
+approximation: material:0:specular_to_metalrough
+note: grenades_bodygroup.007_p0: NORMAL/TANGENT normalization used a deterministic unit fallback
+note: Skin joints and inverse bind matrices were decoded for BONES/SkinDT native emission.
+note: material pyro_red.002: retained the base surface and omitted the authored index of refraction [ior_ignored]
+note: material pyro_red.002: approximated the dielectric specular lobe in the base metallic-roughness surface [specular_to_metalrough]

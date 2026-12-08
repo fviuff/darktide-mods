@@ -14,11 +14,6 @@ mod_data.options = {
 			default_value = true,
 		},
 		{
-			setting_id = "hide_game_marker",
-			type = "checkbox",
-			default_value = true,
-		},
-		{
 			setting_id = "trauma_explosion",
 			type = "checkbox",
 			default_value = true,
@@ -35,6 +30,11 @@ mod_data.options = {
 		},
 		{
 			setting_id = "purgatus",
+			type = "checkbox",
+			default_value = true,
+		},
+		{
+			setting_id = "warpfire",
 			type = "checkbox",
 			default_value = true,
 		},
@@ -76,6 +76,26 @@ mod_data.options = {
 				{ text = "brain_burst_rift", value = "rift" },
 				{ text = "brain_burst_ghost", value = "ghost" },
 			},
+		},
+		{
+			setting_id = "kinetic_flayer",
+			type = "checkbox",
+			default_value = true,
+		},
+		{
+			setting_id = "quell",
+			type = "checkbox",
+			default_value = true,
+		},
+		{
+			setting_id = "overload_explosion",
+			type = "checkbox",
+			default_value = true,
+		},
+		{
+			setting_id = "warp_siphon",
+			type = "checkbox",
+			default_value = true,
 		},
 	},
 }

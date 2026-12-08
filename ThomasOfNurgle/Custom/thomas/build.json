@@ -1,0 +1,14 @@
+{
+  "roots":[{"type":"unit","name":"content/mods/thomasofnurgle/thomas"}],
+  "resources":[
+    {"key":{"type":"texture","name":"content/mods/thomasofnurgle/thomas_material_0_bc"},"file":{"path":"thomas_material_0_bc.texture"},"stream":{"file":{"path":"data/am/55f92458af847f00.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/thomasofnurgle/thomas_material_0_nm"},"file":{"path":"thomas_material_0_nm.texture"},"stream":{"file":{"path":"data/am/339952b2b720b4b2.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/thomasofnurgle/thomas_material_0_orm"},"file":{"path":"thomas_material_0_orm.texture"},"stream":{"file":{"path":"data/am/102f55576e18897b.stream"}}},
+    {"key":{"type":"material","name":"content/mods/thomasofnurgle/thomas_material_0"},"file":{"path":"thomas_material_0.material"},"stream":{"file":{"path":"data/am/3edf34561b10480f"}}},
+    {"key":{"type":"unit","name":"content/mods/thomasofnurgle/thomas"},"file":{"path":"thomas.unit"}}
+  ],
+  "external_resources":[
+    {"key":{"type":"material","name":"#ID[cfe7f61e8e475a1a]"}},
+    {"key":{"type":"material","name":"content/parent_materials/substance_basic"}}
+  ]
+}

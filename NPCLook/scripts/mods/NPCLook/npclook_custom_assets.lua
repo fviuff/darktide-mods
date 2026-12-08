@@ -4,7 +4,7 @@ local mod = get_mod("NPCLook")
 local CustomAssets = {}
 
 local OWNER = "NPCLook"
-local REQUIRED_API = 1
+local REQUIRED_API = 2
 local MATERIAL_ITEM_PREFIX = "npclook/custom/"
 local SUPPORTED_TYPES = {
     unit = true,

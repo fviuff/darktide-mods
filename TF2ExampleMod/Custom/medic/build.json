@@ -1,0 +1,31 @@
+{
+  "roots":[{"type":"unit","name":"content/mods/tf2examplemod/medic"}],
+  "resources":[
+    {"key":{"type":"bones","name":"content/mods/tf2examplemod/medic_bones"},"file":{"path":"medic_bones.bones"}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/medic_material_0_bc"},"file":{"path":"medic_material_0_bc.texture"},"stream":{"file":{"path":"data/am/6cdbb158715a2b1b.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/medic_material_0_nm"},"file":{"path":"medic_material_0_nm.texture"},"stream":{"file":{"path":"data/am/1587b351ae75d304.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/medic_material_0_orm"},"file":{"path":"medic_material_0_orm.texture"},"stream":{"file":{"path":"data/am/75f94a0158cddfd0.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/medic_material_0"},"file":{"path":"medic_material_0.material"},"stream":{"file":{"path":"data/am/e6f325ea4d96576e"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/medic_material_1_bc"},"file":{"path":"medic_material_1_bc.texture"},"stream":{"file":{"path":"data/am/6fb57c0b102a1445.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/medic_material_1_nm"},"file":{"path":"medic_material_1_nm.texture"},"stream":{"file":{"path":"data/am/155530beb0dd4e71.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/medic_material_1_orm"},"file":{"path":"medic_material_1_orm.texture"},"stream":{"file":{"path":"data/am/c3b391c97bca647a.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/medic_material_1"},"file":{"path":"medic_material_1.material"},"stream":{"file":{"path":"data/am/1f94f760c213c2e2"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/medic_material_2_bc"},"file":{"path":"medic_material_2_bc.texture"},"stream":{"file":{"path":"data/am/49444349673a3e7e.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/medic_material_2_nm"},"file":{"path":"medic_material_2_nm.texture"},"stream":{"file":{"path":"data/am/0177391a47f90d43.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/medic_material_2_orm"},"file":{"path":"medic_material_2_orm.texture"},"stream":{"file":{"path":"data/am/c01baac58baa04a0.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/medic_material_2"},"file":{"path":"medic_material_2.material"},"stream":{"file":{"path":"data/am/af02b1f55a929797"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/medic_material_3_bc"},"file":{"path":"medic_material_3_bc.texture"},"stream":{"file":{"path":"data/am/9bffd7fa07e673ce.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/medic_material_3_nm"},"file":{"path":"medic_material_3_nm.texture"},"stream":{"file":{"path":"data/am/00691fe1f3db263a.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/medic_material_3_orm"},"file":{"path":"medic_material_3_orm.texture"},"stream":{"file":{"path":"data/am/1aa497c9f52de0db.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/medic_material_3"},"file":{"path":"medic_material_3.material"},"stream":{"file":{"path":"data/am/792bd75fa8fcd0fa"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/medic_material_4_bc"},"file":{"path":"medic_material_4_bc.texture"},"stream":{"file":{"path":"data/am/3e1c1ef71a31db8d.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/medic_material_4_nm"},"file":{"path":"medic_material_4_nm.texture"},"stream":{"file":{"path":"data/am/727763055ec2d9e2.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/medic_material_4_orm"},"file":{"path":"medic_material_4_orm.texture"},"stream":{"file":{"path":"data/am/c86a5b44364e6862.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/medic_material_4"},"file":{"path":"medic_material_4.material"},"stream":{"file":{"path":"data/am/fa87aeab7b94c73e"}}},
+    {"key":{"type":"unit","name":"content/mods/tf2examplemod/medic"},"file":{"path":"medic.unit"}}
+  ],
+  "external_resources":[
+    {"key":{"type":"material","name":"#ID[cfe7f61e8e475a1a]"}},
+    {"key":{"type":"material","name":"content/parent_materials/substance_basic"}}
+  ]
+}

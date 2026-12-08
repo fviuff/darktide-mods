@@ -1,0 +1,87 @@
+{
+ "schema": 1,
+ "compiler": {
+  "name": "wwise_sounds.py (dev)"
+ },
+ "target": {
+  "id": "darktide",
+  "name": "Warhammer 40,000: Darktide"
+ },
+ "roots": [
+  {
+   "type": "wwise_event",
+   "name": "wwise/events/thomas_of_nurgle/play_thomas_opening"
+  },
+  {
+   "type": "wwise_event",
+   "name": "wwise/events/thomas_of_nurgle/play_thomas_whistle"
+  },
+  {
+   "type": "wwise_event",
+   "name": "wwise/events/thomas_of_nurgle/play_thomas_silent"
+  },
+  {
+   "type": "wwise_event",
+   "name": "wwise/events/thomas_of_nurgle/play_thomas_train_loop"
+  }
+ ],
+ "resources": [
+  {
+   "key": {
+    "type": "wwise_event",
+    "name": "wwise/events/thomas_of_nurgle/play_thomas_opening"
+   },
+   "name_hash": "679d7302c4e5e2fe",
+   "file": {
+    "path": "play_thomas_opening.wwise_event",
+    "size": 1678597,
+    "crc32": "b4eab85a"
+   },
+   "stream": null,
+   "dependencies": []
+  },
+  {
+   "key": {
+    "type": "wwise_event",
+    "name": "wwise/events/thomas_of_nurgle/play_thomas_whistle"
+   },
+   "name_hash": "5d6b28e98a017cf3",
+   "file": {
+    "path": "play_thomas_whistle.wwise_event",
+    "size": 507269,
+    "crc32": "724bc814"
+   },
+   "stream": null,
+   "dependencies": []
+  },
+  {
+   "key": {
+    "type": "wwise_event",
+    "name": "wwise/events/thomas_of_nurgle/play_thomas_silent"
+   },
+   "name_hash": "071ad09742af83b7",
+   "file": {
+    "path": "play_thomas_silent.wwise_event",
+    "size": 5505,
+    "crc32": "5afdf7ce"
+   },
+   "stream": null,
+   "dependencies": []
+  },
+  {
+   "key": {
+    "type": "wwise_event",
+    "name": "wwise/events/thomas_of_nurgle/play_thomas_train_loop"
+   },
+   "name_hash": "5b9baab67eedf060",
+   "file": {
+    "path": "play_thomas_train_loop.wwise_event",
+    "size": 701126,
+    "crc32": "c79f4253"
+   },
+   "stream": null,
+   "dependencies": []
+  }
+ ],
+ "external_resources": []
+}

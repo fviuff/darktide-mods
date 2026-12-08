@@ -98,7 +98,7 @@ local function load_cat()
 
     local custom_assets = get_mod("CustomAssets")
 
-    if not custom_assets or not custom_assets.is_api_compatible(1) then
+    if not custom_assets or not custom_assets.is_api_compatible(2) then
         mod:error("needs CustomAssets")
         return
     end

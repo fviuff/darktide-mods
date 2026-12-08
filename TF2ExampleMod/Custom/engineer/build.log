@@ -1,0 +1,11 @@
+compiled 4 primitive(s), 5444 vertices, 7438 triangles -> C:\Users\Frederik\Documents\config\Darktide_modding\AI BLENDER\COMPILED\tf2_refined\engineer\engineer.unit
+valid UNIT v115: 4 packed mesh primitive(s), 4 skinned, 132 SceneGraph node(s), 5444 vertices, 7438 triangles, 2 material slot(s), 0 physics actor(s), 268723 bytes
+approximation: material:0:ior_ignored
+approximation: material:0:specular_to_metalrough
+approximation: material:1:ior_ignored
+approximation: material:1:specular_to_metalrough
+note: Skin joints and inverse bind matrices were decoded for BONES/SkinDT native emission.
+note: material engineer_red.004: retained the base surface and omitted the authored index of refraction [ior_ignored]
+note: material engineer_red.004: approximated the dielectric specular lobe in the base metallic-roughness surface [specular_to_metalrough]
+note: material engineer_head_red.004: retained the base surface and omitted the authored index of refraction [ior_ignored]
+note: material engineer_head_red.004: approximated the dielectric specular lobe in the base metallic-roughness surface [specular_to_metalrough]

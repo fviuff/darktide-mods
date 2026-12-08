@@ -1,0 +1,12 @@
+{
+    "name": "TF2 Example Mod",
+    "author": "fviuff",
+    "version": "0.2.0",
+    "description": "Nine enemy types look like the nine TF2 classes",
+    "order": {
+        "require": ["CustomAssets"],
+        "this_before": [],
+        "this_after": ["CustomAssets"]
+    },
+    "localization": {}
+}

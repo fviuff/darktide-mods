@@ -1,0 +1,17 @@
+compiled 5 primitive(s), 6321 vertices, 8442 triangles -> C:\Users\Frederik\Documents\config\Darktide_modding\AI BLENDER\COMPILED\tf2_refined\demoman\demoman.unit
+valid UNIT v115: 5 packed mesh primitive(s), 5 skinned, 133 SceneGraph node(s), 6321 vertices, 8442 triangles, 3 material slot(s), 0 physics actor(s), 306861 bytes
+approximation: frontend_source_approximation
+approximation: material:0:ior_ignored
+approximation: material:0:specular_to_metalrough
+approximation: material:1:ior_ignored
+approximation: material:1:specular_to_metalrough
+approximation: material:2:ior_ignored
+approximation: material:2:specular_to_metalrough
+note: demo_morphs_low.004_p1: NORMAL/TANGENT normalization used a deterministic unit fallback
+note: Skin joints and inverse bind matrices were decoded for BONES/SkinDT native emission.
+note: material demoman_red.004: retained the base surface and omitted the authored index of refraction [ior_ignored]
+note: material demoman_red.004: approximated the dielectric specular lobe in the base metallic-roughness surface [specular_to_metalrough]
+note: material demoman_head_red.004: retained the base surface and omitted the authored index of refraction [ior_ignored]
+note: material demoman_head_red.004: approximated the dielectric specular lobe in the base metallic-roughness surface [specular_to_metalrough]
+note: material eyeball_r.026: retained the base surface and omitted the authored index of refraction [ior_ignored]
+note: material eyeball_r.026: approximated the dielectric specular lobe in the base metallic-roughness surface [specular_to_metalrough]
