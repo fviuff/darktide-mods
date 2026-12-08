@@ -1,0 +1,297 @@
+{
+ "roots": [
+  {
+   "type": "particles",
+   "name": "content/mods/warp_fx/psyker/warp_charge_overload"
+  }
+ ],
+ "resources": [
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_69eeb7e1c5363ec1_6d63569d"
+   },
+   "file": {
+    "path": "fx_69eeb7e1c5363ec1_6d63569d.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/424397343ba07202"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_9fb1bf6014afe9a4_e0b1ef90"
+   },
+   "file": {
+    "path": "fx_9fb1bf6014afe9a4_e0b1ef90.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/1003238d1004deb1"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_c44ff0a1906b549a_996da664"
+   },
+   "file": {
+    "path": "fx_c44ff0a1906b549a_996da664.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/64240fc7021e5620"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_11ffb39ada0c3dc9_5d30e197"
+   },
+   "file": {
+    "path": "fx_tex_11ffb39ada0c3dc9_5d30e197.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/99702a3c59274d1c.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_23d3373664c5b0e1_3f408b9e"
+   },
+   "file": {
+    "path": "fx_tex_23d3373664c5b0e1_3f408b9e.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_37c43f700e7993a2_c5d075d7"
+   },
+   "file": {
+    "path": "fx_tex_37c43f700e7993a2_c5d075d7.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/1f438d457dc2d4be.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_42237235e6fa1966_c2b48dfb"
+   },
+   "file": {
+    "path": "fx_tex_42237235e6fa1966_c2b48dfb.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/c2b0b932a63e4da2.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_4b77d0f6c4964988_6f5b4c29"
+   },
+   "file": {
+    "path": "fx_tex_4b77d0f6c4964988_6f5b4c29.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/44b2f2cb50310606.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_5fbd0af4b31ef395_26b9f6d6"
+   },
+   "file": {
+    "path": "fx_tex_5fbd0af4b31ef395_26b9f6d6.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_533d657cf6b2cffd_a7be7090"
+   },
+   "file": {
+    "path": "fx_533d657cf6b2cffd_a7be7090.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/15907e1728ebe59a"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_8ce6822512ee1cb2_ba961ed7"
+   },
+   "file": {
+    "path": "fx_tex_8ce6822512ee1cb2_ba961ed7.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/0a0eeabe4daff109.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_9cda55b98bbfc8ff_ad97ff1d"
+   },
+   "file": {
+    "path": "fx_9cda55b98bbfc8ff_ad97ff1d.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/5de8a73038853ec0"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_e54ddf47ca8d4c43_0cc3fb1e"
+   },
+   "file": {
+    "path": "fx_tex_e54ddf47ca8d4c43_0cc3fb1e.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_082914d27a058793_29041d06"
+   },
+   "file": {
+    "path": "shader_082914d27a058793_29041d06.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/3928e82161b1c2ab"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_a3b1c67e0ac27949_b68f45e5"
+   },
+   "file": {
+    "path": "shader_a3b1c67e0ac27949_b68f45e5.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/27c42fac03fd3a85"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_f117ca764e82f630_a1e26e58"
+   },
+   "file": {
+    "path": "fx_tex_f117ca764e82f630_a1e26e58.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_f636a45ec4643afe_04714c0e"
+   },
+   "file": {
+    "path": "fx_tex_f636a45ec4643afe_04714c0e.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_a3fe38c3d07a9c04_78991bae"
+   },
+   "file": {
+    "path": "fx_a3fe38c3d07a9c04_78991bae.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/1432a1119d07c08f"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_fbcff5c709140551_26b9f6d6"
+   },
+   "file": {
+    "path": "fx_tex_fbcff5c709140551_26b9f6d6.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_1a6d1ed6e474a217_76c2dfb3"
+   },
+   "file": {
+    "path": "fx_1a6d1ed6e474a217_76c2dfb3.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/d1ae2bc6bafe59d7"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_4e8d3ac99d3f2cf4_9c12ebe6"
+   },
+   "file": {
+    "path": "fx_4e8d3ac99d3f2cf4_9c12ebe6.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/e8b3e6ebf473dceb"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_78b46ebffd61d194_9c12ebe6"
+   },
+   "file": {
+    "path": "fx_78b46ebffd61d194_9c12ebe6.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/647b894163875dcb"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "particles",
+    "name": "content/mods/warp_fx/psyker/warp_charge_overload"
+   },
+   "file": {
+    "path": "warp_charge_overload.particles"
+   }
+  }
+ ]
+}

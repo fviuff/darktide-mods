@@ -1,0 +1,15 @@
+{
+  "roots":[{"type":"unit","name":"content/mods/thomasofnurgle/weakspot"}],
+  "resources":[
+    {"key":{"type":"material","name":"content/mods/custom_assets/game/shader_6e5c4cded4d21305_2e3ccac9"},"file":{"path":"shader_6e5c4cded4d21305_2e3ccac9.material"},"stream":{"file":{"path":"data/am/7e914c0f715a375c"}}},
+    {"key":{"type":"material","name":"content/mods/custom_assets/game/shader_0ef51bb82dc10396_f37c31d1"},"file":{"path":"shader_0ef51bb82dc10396_f37c31d1.material"},"stream":{"file":{"path":"data/am/5367a36fecf602e4"}}},
+    {"key":{"type":"material","name":"content/mods/thomasofnurgle/weakspot_material_0"},"file":{"path":"weakspot_material_0.material"},"stream":{"file":{"path":"data/am/80afb9e39d9b6ec9"}}},
+    {"key":{"type":"unit","name":"content/mods/thomasofnurgle/weakspot"},"file":{"path":"weakspot.unit"}}
+  ],
+  "external_resources":[
+    {"key":{"type":"texture","name":"#ID[26befe3f07842e9a]"},"package_member":true},
+    {"key":{"type":"texture","name":"#ID[45ca55ccf1140da8]"},"package_member":true},
+    {"key":{"type":"texture","name":"#ID[465a869f090cb44c]"},"package_member":true},
+    {"key":{"type":"texture","name":"#ID[9d9c02232308a447]"},"package_member":true}
+  ]
+}

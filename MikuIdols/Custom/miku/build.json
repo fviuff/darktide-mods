@@ -1,15 +1,15 @@
 {
-  "schema":1,
-  "compiler":{"name":"DarktideGLBCompiler","version":"0.3.0-beta"},
-  "target":{"id":"darktide"},
   "roots":[{"type":"unit","name":"content/mods/mikuidols/miku"}],
   "resources":[
-    {"key":{"type":"bones","name":"content/mods/mikuidols/miku_bones"},"file":{"path":"miku_bones.bones","size":514}},
-    {"key":{"type":"texture","name":"content/mods/mikuidols/miku_material_0_bc"},"file":{"path":"miku_material_0_bc.texture","size":24847},"stream":{"file":{"path":"data/am/8c0af2b79a3cad50.stream","size":43306}}},
-    {"key":{"type":"texture","name":"content/mods/mikuidols/miku_material_0_nm"},"file":{"path":"miku_material_0_nm.texture","size":357},"stream":{"file":{"path":"data/am/0b49f81443dd54e0.stream","size":215}}},
-    {"key":{"type":"texture","name":"content/mods/mikuidols/miku_material_0_orm"},"file":{"path":"miku_material_0_orm.texture","size":349},"stream":{"file":{"path":"data/am/0b102c26fb298c6d.stream","size":86}}},
-    {"key":{"type":"material","name":"content/mods/mikuidols/miku_material_0"},"file":{"path":"miku_material_0.material","size":68},"stream":{"file":{"path":"data/am/2ec66b11b00dda53","size":120}}},
-    {"key":{"type":"unit","name":"content/mods/mikuidols/miku"},"file":{"path":"miku.unit","size":108111}}
+    {"key":{"type":"bones","name":"content/mods/mikuidols/miku_bones"},"file":{"path":"miku_bones.bones"}},
+    {"key":{"type":"texture","name":"content/mods/mikuidols/miku_material_0_bc"},"file":{"path":"miku_material_0_bc.texture"},"stream":{"file":{"path":"data/am/8c0af2b79a3cad50.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/mikuidols/miku_material_0_nm"},"file":{"path":"miku_material_0_nm.texture"},"stream":{"file":{"path":"data/am/0b49f81443dd54e0.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/mikuidols/miku_material_0_orm"},"file":{"path":"miku_material_0_orm.texture"},"stream":{"file":{"path":"data/am/0b102c26fb298c6d.stream"}}},
+    {"key":{"type":"material","name":"content/mods/mikuidols/miku_material_0"},"file":{"path":"miku_material_0.material"},"stream":{"file":{"path":"data/am/2ec66b11b00dda53"}}},
+    {"key":{"type":"unit","name":"content/mods/mikuidols/miku"},"file":{"path":"miku.unit"}}
   ],
-  "external_resources":[{"key":{"type":"material","name":"#ID[cfe7f61e8e475a1a]"},"package_member":false},{"key":{"type":"material","name":"content/parent_materials/substance_basic"},"package_member":false}]
+  "external_resources":[
+    {"key":{"type":"material","name":"#ID[cfe7f61e8e475a1a]"}},
+    {"key":{"type":"material","name":"content/parent_materials/substance_basic"}}
+  ]
 }

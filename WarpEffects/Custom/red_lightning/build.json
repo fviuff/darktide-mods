@@ -1,31 +1,32 @@
 {
- "schema": 1,
- "compiler": {
-  "name": "DarktideGLBCompiler",
-  "version": "0.3.0-beta"
- },
- "target": {
-  "id": "darktide",
-  "name": "Warhammer 40,000: Darktide",
-  "unit_version": 115,
-  "material_version": 61
- },
  "roots": [
   {
    "type": "particles",
+   "name": "content/mods/warp_fx/red_lightning/protectorate_chainlightning_gib_torso_small_03"
+  },
+  {
+   "type": "particles",
+   "name": "content/mods/warp_fx/red_lightning/protectorate_chainlightning_gib_torso_small_02"
+  },
+  {
+   "type": "particles",
+   "name": "content/mods/warp_fx/red_lightning/protectorate_chainlightning_gib_torso_small_01"
+  },
+  {
+   "type": "particles",
+   "name": "content/mods/warp_fx/red_lightning/protectorate_chainlightning_attack_hands_fp"
+  },
+  {
+   "type": "particles",
+   "name": "content/mods/warp_fx/red_lightning/gib_splatter_protectorate_chainlightning_01"
+  },
+  {
+   "type": "particles",
+   "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_impact_looping"
+  },
+  {
+   "type": "particles",
    "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_charging_hands"
-  },
-  {
-   "type": "particles",
-   "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_attacking_hands"
-  },
-  {
-   "type": "particles",
-   "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_attacking_link_01"
-  },
-  {
-   "type": "particles",
-   "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_attacking_link_02"
   },
   {
    "type": "particles",
@@ -33,1190 +34,1334 @@
   },
   {
    "type": "particles",
-   "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_impact_looping"
-  }
- ],
- "artifacts": [
-  {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_9318bed8b636b46f_2e40ee93_c8a48602"
-   },
-   "role": "primary",
-   "path": "fx_9318bed8b636b46f_2e40ee93_c8a48602.texture",
-   "size": 692
+   "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_attacking_link_02"
   },
   {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_174a0bf31b521e8d"
-   },
-   "role": "primary",
-   "path": "fx_tex_174a0bf31b521e8d.texture",
-   "size": 18911
+   "type": "particles",
+   "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_attacking_link_01"
   },
   {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_174a0bf31b521e8d"
-   },
-   "role": "stream",
-   "path": "data/am/73f62eccf2c8cb07.stream",
-   "size": 48941
+   "type": "particles",
+   "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_attacking_hands"
   },
   {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_9e71cd21e19b6ba1"
-   },
-   "role": "primary",
-   "path": "fx_tex_9e71cd21e19b6ba1.texture",
-   "size": 17936
+   "type": "particles",
+   "name": "content/mods/warp_fx/red_lightning/buff_chainlightning"
   },
   {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_9e71cd21e19b6ba1"
-   },
-   "role": "stream",
-   "path": "data/am/9603cd92be23415a.stream",
-   "size": 45264
-  },
-  {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_d516f85947af4619"
-   },
-   "role": "primary",
-   "path": "fx_tex_d516f85947af4619.texture",
-   "size": 1019
-  },
-  {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_fcf0c66bdecb0564"
-   },
-   "role": "primary",
-   "path": "fx_tex_fcf0c66bdecb0564.texture",
-   "size": 12530
-  },
-  {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_fcf0c66bdecb0564"
-   },
-   "role": "stream",
-   "path": "data/am/7688af40559d189b.stream",
-   "size": 26324
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/shader_79e9ca2533167d11"
-   },
-   "role": "primary",
-   "path": "shader_79e9ca2533167d11.material",
-   "size": 68
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/shader_79e9ca2533167d11"
-   },
-   "role": "stream",
-   "path": "data/am/bccb52974d58881e",
-   "size": 276178
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/fx_9318bed8b636b46f_2e40ee93"
-   },
-   "role": "primary",
-   "path": "fx_9318bed8b636b46f_2e40ee93.material",
-   "size": 68
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/fx_9318bed8b636b46f_2e40ee93"
-   },
-   "role": "stream",
-   "path": "data/am/cc4118ff43339fd1",
-   "size": 364
-  },
-  {
-   "resource": {
-    "type": "particles",
-    "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_charging_hands"
-   },
-   "role": "primary",
-   "path": "force_staff_chainlightning_charging_hands.particles",
-   "size": 1642
-  },
-  {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_5f9db8f511cf41dc_02559fda_b302bae5"
-   },
-   "role": "primary",
-   "path": "fx_5f9db8f511cf41dc_02559fda_b302bae5.texture",
-   "size": 692
-  },
-  {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_d2511f2f8dcb25b4_2e40ee93_c8a48602"
-   },
-   "role": "primary",
-   "path": "fx_d2511f2f8dcb25b4_2e40ee93_c8a48602.texture",
-   "size": 692
-  },
-  {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_a6ad8a1995ba1c75"
-   },
-   "role": "primary",
-   "path": "fx_tex_a6ad8a1995ba1c75.texture",
-   "size": 904
-  },
-  {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_f755d81ea9e165d5"
-   },
-   "role": "primary",
-   "path": "fx_tex_f755d81ea9e165d5.texture",
-   "size": 11986
-  },
-  {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_f755d81ea9e165d5"
-   },
-   "role": "stream",
-   "path": "data/am/d8396217d90de40d.stream",
-   "size": 479176
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/shader_d368df649252fa82"
-   },
-   "role": "primary",
-   "path": "shader_d368df649252fa82.material",
-   "size": 68
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/shader_d368df649252fa82"
-   },
-   "role": "stream",
-   "path": "data/am/f3a3937ebec84dcb",
-   "size": 314644
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/fx_5f9db8f511cf41dc_02559fda"
-   },
-   "role": "primary",
-   "path": "fx_5f9db8f511cf41dc_02559fda.material",
-   "size": 68
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/fx_5f9db8f511cf41dc_02559fda"
-   },
-   "role": "stream",
-   "path": "data/am/21bda6984fa3d741",
-   "size": 252
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/fx_d2511f2f8dcb25b4_2e40ee93"
-   },
-   "role": "primary",
-   "path": "fx_d2511f2f8dcb25b4_2e40ee93.material",
-   "size": 68
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/fx_d2511f2f8dcb25b4_2e40ee93"
-   },
-   "role": "stream",
-   "path": "data/am/2fdad3382ec3d35f",
-   "size": 364
-  },
-  {
-   "resource": {
-    "type": "particles",
-    "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_attacking_hands"
-   },
-   "role": "primary",
-   "path": "force_staff_chainlightning_attacking_hands.particles",
-   "size": 3410
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/shader_cfe7f61e8e475a1a"
-   },
-   "role": "primary",
-   "path": "shader_cfe7f61e8e475a1a.material",
-   "size": 68
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/shader_cfe7f61e8e475a1a"
-   },
-   "role": "stream",
-   "path": "data/am/0b92fbc49991f0f4",
-   "size": 149258
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/shader_4c350f3a186b9098"
-   },
-   "role": "primary",
-   "path": "shader_4c350f3a186b9098.material",
-   "size": 68
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/shader_4c350f3a186b9098"
-   },
-   "role": "stream",
-   "path": "data/am/4314f424492cb68d",
-   "size": 167356
-  },
-  {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_074e645506921562"
-   },
-   "role": "primary",
-   "path": "fx_tex_074e645506921562.texture",
-   "size": 17976
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/fx_d60e730f427f6fa1_9ef5233d"
-   },
-   "role": "primary",
-   "path": "fx_d60e730f427f6fa1_9ef5233d.material",
-   "size": 68
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/fx_d60e730f427f6fa1_9ef5233d"
-   },
-   "role": "stream",
-   "path": "data/am/a0069f6271acc418",
-   "size": 265090
-  },
-  {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_1399775086a479fd"
-   },
-   "role": "primary",
-   "path": "fx_tex_1399775086a479fd.texture",
-   "size": 14279
-  },
-  {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_1399775086a479fd"
-   },
-   "role": "stream",
-   "path": "data/am/4160fc514cb199f4.stream",
-   "size": 157298
-  },
-  {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_16a55f2b4445b817"
-   },
-   "role": "primary",
-   "path": "fx_tex_16a55f2b4445b817.texture",
-   "size": 24536
-  },
-  {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_16a55f2b4445b817"
-   },
-   "role": "stream",
-   "path": "data/am/2b950258f1ec7727.stream",
-   "size": 63840
-  },
-  {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_3475ba7898fb2e34"
-   },
-   "role": "primary",
-   "path": "fx_tex_3475ba7898fb2e34.texture",
-   "size": 21061
-  },
-  {
-   "resource": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_3475ba7898fb2e34"
-   },
-   "role": "stream",
-   "path": "data/am/423d16aa76b5085d.stream",
-   "size": 54498
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/fx_8df5ad82173b8ec8"
-   },
-   "role": "primary",
-   "path": "fx_8df5ad82173b8ec8.material",
-   "size": 68
-  },
-  {
-   "resource": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/fx_8df5ad82173b8ec8"
-   },
-   "role": "stream",
-   "path": "data/am/a2c71525d9ae4014",
-   "size": 120
-  },
-  {
-   "resource": {
-    "type": "unit",
-    "name": "content/mods/warp_fx/shared/fx_unit_2606c2f0ba7bdb2e"
-   },
-   "role": "primary",
-   "path": "fx_unit_2606c2f0ba7bdb2e.unit",
-   "size": 62167
-  },
-  {
-   "resource": {
-    "type": "unit",
-    "name": "content/mods/warp_fx/shared/fx_unit_964f3c8f62d272a9"
-   },
-   "role": "primary",
-   "path": "fx_unit_964f3c8f62d272a9.unit",
-   "size": 62251
-  },
-  {
-   "resource": {
-    "type": "particles",
-    "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_attacking_link_01"
-   },
-   "role": "primary",
-   "path": "force_staff_chainlightning_attacking_link_01.particles",
-   "size": 5983
-  },
-  {
-   "resource": {
-    "type": "unit",
-    "name": "content/mods/warp_fx/shared/fx_unit_c4c3b5ff76d1caeb"
-   },
-   "role": "primary",
-   "path": "fx_unit_c4c3b5ff76d1caeb.unit",
-   "size": 131839
-  },
-  {
-   "resource": {
-    "type": "particles",
-    "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_attacking_link_02"
-   },
-   "role": "primary",
-   "path": "force_staff_chainlightning_attacking_link_02.particles",
-   "size": 7312
-  },
-  {
-   "resource": {
-    "type": "particles",
-    "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_attacking_link_03"
-   },
-   "role": "primary",
-   "path": "force_staff_chainlightning_attacking_link_03.particles",
-   "size": 7312
-  },
-  {
-   "resource": {
-    "type": "particles",
-    "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_impact_looping"
-   },
-   "role": "primary",
-   "path": "force_staff_chainlightning_impact_looping.particles",
-   "size": 5983
+   "type": "texture",
+   "name": "content/mods/warp_fx/red_lightning/red_lightning_skin"
   }
  ],
  "resources": [
   {
    "key": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_9318bed8b636b46f_2e40ee93_c8a48602"
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_69eeb7e1c5363ec1_6d63569d"
    },
-   "name_hash": "d21eb82c33a8256a",
    "file": {
-    "path": "fx_9318bed8b636b46f_2e40ee93_c8a48602.texture",
-    "size": 692,
-    "crc32": "11879baa"
-   },
-   "stream": null,
-   "dependencies": []
-  },
-  {
-   "key": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_174a0bf31b521e8d"
-   },
-   "name_hash": "429fec6fcb54192a",
-   "file": {
-    "path": "fx_tex_174a0bf31b521e8d.texture",
-    "size": 18911,
-    "crc32": "bbc2561c"
+    "path": "fx_69eeb7e1c5363ec1_6d63569d.material"
    },
    "stream": {
-    "name": "data/am/73f62eccf2c8cb07.stream",
     "file": {
-     "path": "data/am/73f62eccf2c8cb07.stream",
-     "size": 48941,
-     "crc32": "139961bd"
+     "path": "data/am/424397343ba07202"
     }
-   },
-   "dependencies": []
-  },
-  {
-   "key": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_9e71cd21e19b6ba1"
-   },
-   "name_hash": "c0d1b2def6ba3a9a",
-   "file": {
-    "path": "fx_tex_9e71cd21e19b6ba1.texture",
-    "size": 17936,
-    "crc32": "78646d0f"
-   },
-   "stream": {
-    "name": "data/am/9603cd92be23415a.stream",
-    "file": {
-     "path": "data/am/9603cd92be23415a.stream",
-     "size": 45264,
-     "crc32": "91f39ae6"
-    }
-   },
-   "dependencies": []
-  },
-  {
-   "key": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_d516f85947af4619"
-   },
-   "name_hash": "16f59d3642711613",
-   "file": {
-    "path": "fx_tex_d516f85947af4619.texture",
-    "size": 1019,
-    "crc32": "843e5c69"
-   },
-   "stream": null,
-   "dependencies": []
-  },
-  {
-   "key": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_fcf0c66bdecb0564"
-   },
-   "name_hash": "a325e3b44ba1dfaa",
-   "file": {
-    "path": "fx_tex_fcf0c66bdecb0564.texture",
-    "size": 12530,
-    "crc32": "ae54038c"
-   },
-   "stream": {
-    "name": "data/am/7688af40559d189b.stream",
-    "file": {
-     "path": "data/am/7688af40559d189b.stream",
-     "size": 26324,
-     "crc32": "db957264"
-    }
-   },
-   "dependencies": []
+   }
   },
   {
    "key": {
     "type": "material",
-    "name": "content/mods/warp_fx/shared/shader_79e9ca2533167d11"
+    "name": "content/mods/custom_assets/game/fx_9c2612896f2719bd_97e635a0"
    },
-   "name_hash": "50544c0479999335",
    "file": {
-    "path": "shader_79e9ca2533167d11.material",
-    "size": 68,
-    "crc32": "f46301ab"
+    "path": "fx_9c2612896f2719bd_97e635a0.material"
    },
    "stream": {
-    "name": "data/am/bccb52974d58881e",
     "file": {
-     "path": "data/am/bccb52974d58881e",
-     "size": 276178,
-     "crc32": "33865840"
+     "path": "data/am/70aff56c39575bdc"
     }
-   },
-   "dependencies": [
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_fcf0c66bdecb0564"
-    },
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_174a0bf31b521e8d"
-    },
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_9e71cd21e19b6ba1"
-    },
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_d516f85947af4619"
-    }
-   ]
+   }
   },
   {
    "key": {
     "type": "material",
-    "name": "content/mods/warp_fx/shared/fx_9318bed8b636b46f_2e40ee93"
+    "name": "content/mods/custom_assets/game/fx_e5094e4c3d56fdf9_049b57fe"
    },
-   "name_hash": "11a2d8944923c619",
    "file": {
-    "path": "fx_9318bed8b636b46f_2e40ee93.material",
-    "size": 68,
-    "crc32": "2fbdcf7b"
+    "path": "fx_e5094e4c3d56fdf9_049b57fe.material"
    },
    "stream": {
-    "name": "data/am/cc4118ff43339fd1",
     "file": {
-     "path": "data/am/cc4118ff43339fd1",
-     "size": 364,
-     "crc32": "50e2d337"
+     "path": "data/am/97ef2929ed496266"
     }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_cfe7f61e8e475a1a_c5816d72"
    },
-   "dependencies": [
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_fcf0c66bdecb0564"
-    },
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_174a0bf31b521e8d"
-    },
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_9e71cd21e19b6ba1"
-    },
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_9318bed8b636b46f_2e40ee93_c8a48602"
-    },
-    {
-     "type": "material",
-     "name": "content/mods/warp_fx/shared/shader_79e9ca2533167d11"
+   "file": {
+    "path": "shader_cfe7f61e8e475a1a_c5816d72.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/a9935946fb3c4892"
     }
-   ]
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_4c350f3a186b9098_23251ace"
+   },
+   "file": {
+    "path": "shader_4c350f3a186b9098_23251ace.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/283658be9ecb3779"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_0400f8c315a60225_f814956c"
+   },
+   "file": {
+    "path": "fx_tex_0400f8c315a60225_f814956c.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/f3d96d74a5a652c9.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_074e645506921562_e4981dad"
+   },
+   "file": {
+    "path": "fx_tex_074e645506921562_e4981dad.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_d60e730f427f6fa1_1e9e8071"
+   },
+   "file": {
+    "path": "fx_d60e730f427f6fa1_1e9e8071.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/2cfaef342a4939e9"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_d60e730f427f6fa1_82bea7d1"
+   },
+   "file": {
+    "path": "shader_d60e730f427f6fa1_82bea7d1.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/b22508c13b2a7866"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_49e619763e2df49e_353ee00d"
+   },
+   "file": {
+    "path": "fx_49e619763e2df49e_353ee00d.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/4339f00e55adaae8"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_6133d374df4b8995_ffe7694e"
+   },
+   "file": {
+    "path": "fx_6133d374df4b8995_ffe7694e.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/12aa5c40a95b8aba"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_1101b9302a7df1cf_49b78c0d"
+   },
+   "file": {
+    "path": "fx_tex_1101b9302a7df1cf_49b78c0d.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/9906d7aa93d38651.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_1399775086a479fd_444ba837"
+   },
+   "file": {
+    "path": "fx_tex_1399775086a479fd_444ba837.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/3adb811d503581f6.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_16a55f2b4445b817_8bd4d6d2"
+   },
+   "file": {
+    "path": "fx_tex_16a55f2b4445b817_8bd4d6d2.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/00b40710362b3787.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_174a0bf31b521e8d_60e9ca73"
+   },
+   "file": {
+    "path": "fx_tex_174a0bf31b521e8d_60e9ca73.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/3011ec2ba35de338.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_1c6b1fe1e1d54f55_cc7033d6"
+   },
+   "file": {
+    "path": "fx_tex_1c6b1fe1e1d54f55_cc7033d6.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/6f6163e41e682e87.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_10fc619fb362e695_f9e3fffd"
+   },
+   "file": {
+    "path": "shader_10fc619fb362e695_f9e3fffd.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/a76e32cce96d80ef"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_850789ee7e1848a8_a1a970aa"
+   },
+   "file": {
+    "path": "fx_850789ee7e1848a8_a1a970aa.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/863f67c3a2faeb21"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_21e52aaa565fc092_024d9325"
+   },
+   "file": {
+    "path": "fx_tex_21e52aaa565fc092_024d9325.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/a6cadf245aaa8d25.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_23d3373664c5b0e1_3f408b9e"
+   },
+   "file": {
+    "path": "fx_tex_23d3373664c5b0e1_3f408b9e.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_27574758732c0ad5_72831818"
+   },
+   "file": {
+    "path": "fx_tex_27574758732c0ad5_72831818.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/723571759616a5e5.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_2a6306881912eee9_4254d239"
+   },
+   "file": {
+    "path": "fx_tex_2a6306881912eee9_4254d239.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/f48a6ab7c11a50a4.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_2c2f98684242a41a_cf0e1b8b"
+   },
+   "file": {
+    "path": "fx_tex_2c2f98684242a41a_cf0e1b8b.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/980b869acbfceb0b.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_2ff705504ceae6c5_714dccb1"
+   },
+   "file": {
+    "path": "fx_tex_2ff705504ceae6c5_714dccb1.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/a1eaf223c8beca2a.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_5471404ab0628e31_7cbe1ff9"
+   },
+   "file": {
+    "path": "shader_5471404ab0628e31_7cbe1ff9.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/aa036f647513aeed"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_332cb99e9a6a4825_78e0d68f"
+   },
+   "file": {
+    "path": "fx_tex_332cb99e9a6a4825_78e0d68f.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_3475ba7898fb2e34_56cb63e9"
+   },
+   "file": {
+    "path": "fx_tex_3475ba7898fb2e34_56cb63e9.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/a970d97999539e1e.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_8df5ad82173b8ec8_b2fc5b99"
+   },
+   "file": {
+    "path": "fx_8df5ad82173b8ec8_b2fc5b99.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/6c2225a50a420463"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_45a7c6d858a65270_2906365e"
+   },
+   "file": {
+    "path": "fx_tex_45a7c6d858a65270_2906365e.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/d0eb27aecfb32d77.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_5fbd0af4b31ef395_6a288569"
+   },
+   "file": {
+    "path": "fx_tex_5fbd0af4b31ef395_6a288569.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_5fbd0af4b31ef395_fd47ee0f"
+   },
+   "file": {
+    "path": "fx_tex_5fbd0af4b31ef395_fd47ee0f.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_5fd602c703277d5d_e4c018c1"
+   },
+   "file": {
+    "path": "fx_tex_5fd602c703277d5d_e4c018c1.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_633b20788ab2b1a0_4153e636"
+   },
+   "file": {
+    "path": "fx_tex_633b20788ab2b1a0_4153e636.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_6b0872521ede0e30_dd6c7446"
+   },
+   "file": {
+    "path": "fx_tex_6b0872521ede0e30_dd6c7446.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_87cdd2a2d21a0906_200b20c0"
+   },
+   "file": {
+    "path": "fx_tex_87cdd2a2d21a0906_200b20c0.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/3f6d8cc369618561.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_909f0d3e2db365e2_4adc28b1"
+   },
+   "file": {
+    "path": "fx_tex_909f0d3e2db365e2_4adc28b1.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/45ef9278a65ce16c.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_91cc376db68f8f8b_c45e9490"
+   },
+   "file": {
+    "path": "fx_tex_91cc376db68f8f8b_c45e9490.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/caa9f2293f5c748e.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_94bfb1d2dba31185_c1fc6aa8"
+   },
+   "file": {
+    "path": "fx_tex_94bfb1d2dba31185_c1fc6aa8.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_48ffa89fe99fd2e8_2979d689"
+   },
+   "file": {
+    "path": "shader_48ffa89fe99fd2e8_2979d689.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/2253ede52feb04f7"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_57e5dc21bea2e3fb_97a34b1d"
+   },
+   "file": {
+    "path": "shader_57e5dc21bea2e3fb_97a34b1d.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/c1e4f546ebc3a5fe"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_d4922efe7c797793_12543d90"
+   },
+   "file": {
+    "path": "shader_d4922efe7c797793_12543d90.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/9bb7d2d1eeced823"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_968a414a4b33bb16_7c86b018"
+   },
+   "file": {
+    "path": "fx_tex_968a414a4b33bb16_7c86b018.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_7a878519994efa78_7ac59b80"
+   },
+   "file": {
+    "path": "shader_7a878519994efa78_7ac59b80.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/0208cec709382f21"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_b362f9203a7e9104_7c29c53e"
+   },
+   "file": {
+    "path": "fx_b362f9203a7e9104_7c29c53e.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/b14cff9954ecd09e"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_9e71cd21e19b6ba1_f94358f2"
+   },
+   "file": {
+    "path": "fx_tex_9e71cd21e19b6ba1_f94358f2.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/b59627d390a48918.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_9f3df968f4b77bae_2c943e3b"
+   },
+   "file": {
+    "path": "fx_tex_9f3df968f4b77bae_2c943e3b.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/f5f972b399f23756.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_a6ad8a1995ba1c75_50a4a582"
+   },
+   "file": {
+    "path": "fx_tex_a6ad8a1995ba1c75_50a4a582.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_a7b75a4304e18ab5_7b2bc373"
+   },
+   "file": {
+    "path": "fx_tex_a7b75a4304e18ab5_7b2bc373.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_a8eb6299610f11c8_0ccb56be"
+   },
+   "file": {
+    "path": "fx_tex_a8eb6299610f11c8_0ccb56be.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/a97e6b712c1e1991.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_af0907053105351a_fd47ee0f"
+   },
+   "file": {
+    "path": "fx_tex_af0907053105351a_fd47ee0f.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_b274a89be3f5c19e_2b4f5b7c"
+   },
+   "file": {
+    "path": "fx_tex_b274a89be3f5c19e_2b4f5b7c.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/86b3469579daf2f6.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_a522392b6578b233_a92dfeab"
+   },
+   "file": {
+    "path": "shader_a522392b6578b233_a92dfeab.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/09d199b0ce592729"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_3311d1f609032bd6_f07fedef"
+   },
+   "file": {
+    "path": "fx_3311d1f609032bd6_f07fedef.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/160aff5d5bd5642e"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_b004762c4882cdc8_0042a1c5"
+   },
+   "file": {
+    "path": "fx_b004762c4882cdc8_0042a1c5.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/d0e18ec6a5824442"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_b8ff689df75a0a4d_20ed7ef4"
+   },
+   "file": {
+    "path": "fx_tex_b8ff689df75a0a4d_20ed7ef4.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/17e500d854dc387b.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_b38277f9cb3eaf0e_42c53f64"
+   },
+   "file": {
+    "path": "fx_b38277f9cb3eaf0e_42c53f64.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/9207cd442d43e9a2"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_b38277f9cb3eaf0e_b20feaef"
+   },
+   "file": {
+    "path": "shader_b38277f9cb3eaf0e_b20feaef.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/73fcb30606c726c7"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_88a0849050e591db_c306230b"
+   },
+   "file": {
+    "path": "fx_88a0849050e591db_c306230b.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/a08d521a0b594f6a"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_bcb2e56f851b6776_67ece242"
+   },
+   "file": {
+    "path": "fx_tex_bcb2e56f851b6776_67ece242.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/3d7f28c2d45f9d83.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_916813dc86d7d57c_d4652c0a"
+   },
+   "file": {
+    "path": "fx_916813dc86d7d57c_d4652c0a.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/bfe03cc473d7aa7c"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_c8d02e3292ca3b08_4081c206"
+   },
+   "file": {
+    "path": "fx_tex_c8d02e3292ca3b08_4081c206.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/8cb470a4a5a1541f.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_84820be5be4a7292_3a9c41eb"
+   },
+   "file": {
+    "path": "shader_84820be5be4a7292_3a9c41eb.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/7496a18f948411f6"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_71bb4287a7f95495_823b6c29"
+   },
+   "file": {
+    "path": "fx_71bb4287a7f95495_823b6c29.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/e799146be11fa571"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_c912b436f0eea43a_cde853dc"
+   },
+   "file": {
+    "path": "fx_tex_c912b436f0eea43a_cde853dc.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/ab2118056f85dfc2.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_d516f85947af4619_8ede2a96"
+   },
+   "file": {
+    "path": "fx_tex_d516f85947af4619_8ede2a96.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_d516f85947af4619_fd47ee0f"
+   },
+   "file": {
+    "path": "fx_tex_d516f85947af4619_fd47ee0f.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_d608b810e34d812d_fb79db32"
+   },
+   "file": {
+    "path": "fx_tex_d608b810e34d812d_fb79db32.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/9d2f644fc1be5c28.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_8a962954b5e8c9d3_5ec61ad2"
+   },
+   "file": {
+    "path": "shader_8a962954b5e8c9d3_5ec61ad2.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/a945220530789d37"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_2d0d326b8ed9973b_acfa79f7"
+   },
+   "file": {
+    "path": "fx_2d0d326b8ed9973b_acfa79f7.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/bbff3cc5df6d001a"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_8a962954b5e8c9d3_879d35a9"
+   },
+   "file": {
+    "path": "shader_8a962954b5e8c9d3_879d35a9.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/5768690050eefa82"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_7605816fdb9fbf0a_046ad131"
+   },
+   "file": {
+    "path": "fx_7605816fdb9fbf0a_046ad131.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/4f89848497d32d9f"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_e201f8dc087f42ea_f40d3390"
+   },
+   "file": {
+    "path": "fx_tex_e201f8dc087f42ea_f40d3390.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/0772ceed68629935.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_49effb24069ad771_a60b8732"
+   },
+   "file": {
+    "path": "fx_49effb24069ad771_a60b8732.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/db836db7d10ec684"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_f44a0eb4f977c90d_1cd05457"
+   },
+   "file": {
+    "path": "fx_tex_f44a0eb4f977c90d_1cd05457.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_1d29e1f45888cae6_7b4e5f44"
+   },
+   "file": {
+    "path": "shader_1d29e1f45888cae6_7b4e5f44.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/c1fe497e6155fe8c"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_8d310b851b48bcc4_8177be18"
+   },
+   "file": {
+    "path": "fx_8d310b851b48bcc4_8177be18.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/0deb541a415fbfcc"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_f755d81ea9e165d5_bbf8ddcd"
+   },
+   "file": {
+    "path": "fx_tex_f755d81ea9e165d5_bbf8ddcd.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/0d2069357c61cdd9.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_d368df649252fa82_108ccffb"
+   },
+   "file": {
+    "path": "shader_d368df649252fa82_108ccffb.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/0d8b5d5c005d1a3e"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_5f9db8f511cf41dc_95f31a32"
+   },
+   "file": {
+    "path": "fx_5f9db8f511cf41dc_95f31a32.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/d5b6d2b58dd6a545"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_fcf0c66bdecb0564_b57a7472"
+   },
+   "file": {
+    "path": "fx_tex_fcf0c66bdecb0564_b57a7472.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/3deca77222d2a4be.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_5f41b8ccf2c23845_c13e7689"
+   },
+   "file": {
+    "path": "fx_5f41b8ccf2c23845_c13e7689.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/bfec358d8984edc2"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_65dc5c571a2a454f_35d256e9"
+   },
+   "file": {
+    "path": "fx_65dc5c571a2a454f_35d256e9.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/2ff3b4330761d820"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_79e9ca2533167d11_a8ede8b0"
+   },
+   "file": {
+    "path": "shader_79e9ca2533167d11_a8ede8b0.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/8bfe613fcf710edb"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_9318bed8b636b46f_952c6c6c"
+   },
+   "file": {
+    "path": "fx_9318bed8b636b46f_952c6c6c.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/04856f935b04c9a4"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_d2511f2f8dcb25b4_952c6c6c"
+   },
+   "file": {
+    "path": "fx_d2511f2f8dcb25b4_952c6c6c.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/4cc41981f463ab6c"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/shader_79e9ca2533167d11_b9bacdce"
+   },
+   "file": {
+    "path": "shader_79e9ca2533167d11_b9bacdce.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/796ed5f5207db124"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_0bf4b2db3ae161dd_d4116c4d"
+   },
+   "file": {
+    "path": "fx_0bf4b2db3ae161dd_d4116c4d.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/ccb37fa81e775eee"
+    }
+   }
   },
   {
    "key": {
     "type": "particles",
-    "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_charging_hands"
+    "name": "content/mods/warp_fx/red_lightning/buff_chainlightning"
    },
-   "name_hash": "2d440a3ce379479e",
    "file": {
-    "path": "force_staff_chainlightning_charging_hands.particles",
-    "size": 1642,
-    "crc32": "cf238389"
-   },
-   "stream": null,
-   "dependencies": [
-    {
-     "type": "material",
-     "name": "content/mods/warp_fx/shared/fx_9318bed8b636b46f_2e40ee93"
-    }
-   ]
-  },
-  {
-   "key": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_5f9db8f511cf41dc_02559fda_b302bae5"
-   },
-   "name_hash": "d460e3e01790df6d",
-   "file": {
-    "path": "fx_5f9db8f511cf41dc_02559fda_b302bae5.texture",
-    "size": 692,
-    "crc32": "54405bc7"
-   },
-   "stream": null,
-   "dependencies": []
-  },
-  {
-   "key": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_d2511f2f8dcb25b4_2e40ee93_c8a48602"
-   },
-   "name_hash": "b411f92761531e97",
-   "file": {
-    "path": "fx_d2511f2f8dcb25b4_2e40ee93_c8a48602.texture",
-    "size": 692,
-    "crc32": "bec06d13"
-   },
-   "stream": null,
-   "dependencies": []
-  },
-  {
-   "key": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_a6ad8a1995ba1c75"
-   },
-   "name_hash": "3d1357bcd78c0b25",
-   "file": {
-    "path": "fx_tex_a6ad8a1995ba1c75.texture",
-    "size": 904,
-    "crc32": "59b124c3"
-   },
-   "stream": null,
-   "dependencies": []
-  },
-  {
-   "key": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_f755d81ea9e165d5"
-   },
-   "name_hash": "c595950a118a0313",
-   "file": {
-    "path": "fx_tex_f755d81ea9e165d5.texture",
-    "size": 11986,
-    "crc32": "4c1e806e"
-   },
-   "stream": {
-    "name": "data/am/d8396217d90de40d.stream",
-    "file": {
-     "path": "data/am/d8396217d90de40d.stream",
-     "size": 479176,
-     "crc32": "5cc2d595"
-    }
-   },
-   "dependencies": []
-  },
-  {
-   "key": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/shader_d368df649252fa82"
-   },
-   "name_hash": "82f5f72b57edf6f0",
-   "file": {
-    "path": "shader_d368df649252fa82.material",
-    "size": 68,
-    "crc32": "ca7e52e4"
-   },
-   "stream": {
-    "name": "data/am/f3a3937ebec84dcb",
-    "file": {
-     "path": "data/am/f3a3937ebec84dcb",
-     "size": 314644,
-     "crc32": "40280186"
-    }
-   },
-   "dependencies": [
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_f755d81ea9e165d5"
-    },
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_a6ad8a1995ba1c75"
-    }
-   ]
-  },
-  {
-   "key": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/fx_5f9db8f511cf41dc_02559fda"
-   },
-   "name_hash": "7a0d3bef2be1d25f",
-   "file": {
-    "path": "fx_5f9db8f511cf41dc_02559fda.material",
-    "size": 68,
-    "crc32": "4425d446"
-   },
-   "stream": {
-    "name": "data/am/21bda6984fa3d741",
-    "file": {
-     "path": "data/am/21bda6984fa3d741",
-     "size": 252,
-     "crc32": "2ba53643"
-    }
-   },
-   "dependencies": [
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_f755d81ea9e165d5"
-    },
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_5f9db8f511cf41dc_02559fda_b302bae5"
-    },
-    {
-     "type": "material",
-     "name": "content/mods/warp_fx/shared/shader_d368df649252fa82"
-    }
-   ]
-  },
-  {
-   "key": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/fx_d2511f2f8dcb25b4_2e40ee93"
-   },
-   "name_hash": "7448902fb7700378",
-   "file": {
-    "path": "fx_d2511f2f8dcb25b4_2e40ee93.material",
-    "size": 68,
-    "crc32": "cf77ba48"
-   },
-   "stream": {
-    "name": "data/am/2fdad3382ec3d35f",
-    "file": {
-     "path": "data/am/2fdad3382ec3d35f",
-     "size": 364,
-     "crc32": "fef7f4a5"
-    }
-   },
-   "dependencies": [
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_fcf0c66bdecb0564"
-    },
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_174a0bf31b521e8d"
-    },
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_9e71cd21e19b6ba1"
-    },
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_d2511f2f8dcb25b4_2e40ee93_c8a48602"
-    },
-    {
-     "type": "material",
-     "name": "content/mods/warp_fx/shared/shader_79e9ca2533167d11"
-    }
-   ]
+    "path": "buff_chainlightning.particles"
+   }
   },
   {
    "key": {
     "type": "particles",
     "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_attacking_hands"
    },
-   "name_hash": "bd02b3d58057c14c",
    "file": {
-    "path": "force_staff_chainlightning_attacking_hands.particles",
-    "size": 3410,
-    "crc32": "a256f740"
-   },
-   "stream": null,
-   "dependencies": [
-    {
-     "type": "material",
-     "name": "content/mods/warp_fx/shared/fx_d2511f2f8dcb25b4_2e40ee93"
-    },
-    {
-     "type": "material",
-     "name": "content/mods/warp_fx/shared/fx_5f9db8f511cf41dc_02559fda"
-    }
-   ]
+    "path": "force_staff_chainlightning_attacking_hands.particles"
+   }
   },
   {
    "key": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/shader_cfe7f61e8e475a1a"
+    "type": "particles",
+    "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_charging_hands"
    },
-   "name_hash": "6424f86b5de79332",
    "file": {
-    "path": "shader_cfe7f61e8e475a1a.material",
-    "size": 68,
-    "crc32": "69f464e3"
-   },
-   "stream": {
-    "name": "data/am/0b92fbc49991f0f4",
-    "file": {
-     "path": "data/am/0b92fbc49991f0f4",
-     "size": 149258,
-     "crc32": "89d8eea7"
-    }
-   },
-   "dependencies": []
-  },
-  {
-   "key": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/shader_4c350f3a186b9098"
-   },
-   "name_hash": "9691b4fade7eca85",
-   "file": {
-    "path": "shader_4c350f3a186b9098.material",
-    "size": 68,
-    "crc32": "3a1dc1ba"
-   },
-   "stream": {
-    "name": "data/am/4314f424492cb68d",
-    "file": {
-     "path": "data/am/4314f424492cb68d",
-     "size": 167356,
-     "crc32": "0861f1ce"
-    }
-   },
-   "dependencies": [
-    {
-     "type": "material",
-     "name": "content/mods/warp_fx/shared/shader_cfe7f61e8e475a1a"
-    }
-   ]
+    "path": "force_staff_chainlightning_charging_hands.particles"
+   }
   },
   {
    "key": {
     "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_074e645506921562"
+    "name": "content/mods/warp_fx/red_lightning/red_lightning_skin"
    },
-   "name_hash": "fd38e32b99db8fd2",
    "file": {
-    "path": "fx_tex_074e645506921562.texture",
-    "size": 17976,
-    "crc32": "a7783a08"
-   },
-   "stream": null,
-   "dependencies": []
-  },
-  {
-   "key": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/fx_d60e730f427f6fa1_9ef5233d"
-   },
-   "name_hash": "4a7f580c8149be7f",
-   "file": {
-    "path": "fx_d60e730f427f6fa1_9ef5233d.material",
-    "size": 68,
-    "crc32": "c206d8c0"
-   },
-   "stream": {
-    "name": "data/am/a0069f6271acc418",
-    "file": {
-     "path": "data/am/a0069f6271acc418",
-     "size": 265090,
-     "crc32": "bdde6d04"
-    }
-   },
-   "dependencies": [
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_074e645506921562"
-    },
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_074e645506921562"
-    },
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_074e645506921562"
-    }
-   ]
-  },
-  {
-   "key": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_1399775086a479fd"
-   },
-   "name_hash": "0b36adf994acc33f",
-   "file": {
-    "path": "fx_tex_1399775086a479fd.texture",
-    "size": 14279,
-    "crc32": "f5646498"
-   },
-   "stream": {
-    "name": "data/am/4160fc514cb199f4.stream",
-    "file": {
-     "path": "data/am/4160fc514cb199f4.stream",
-     "size": 157298,
-     "crc32": "332ee5d3"
-    }
-   },
-   "dependencies": []
-  },
-  {
-   "key": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_16a55f2b4445b817"
-   },
-   "name_hash": "2e4eedbce365ac64",
-   "file": {
-    "path": "fx_tex_16a55f2b4445b817.texture",
-    "size": 24536,
-    "crc32": "d7038111"
-   },
-   "stream": {
-    "name": "data/am/2b950258f1ec7727.stream",
-    "file": {
-     "path": "data/am/2b950258f1ec7727.stream",
-     "size": 63840,
-     "crc32": "745c71e1"
-    }
-   },
-   "dependencies": []
-  },
-  {
-   "key": {
-    "type": "texture",
-    "name": "content/mods/warp_fx/shared/fx_tex_3475ba7898fb2e34"
-   },
-   "name_hash": "6a86654db877f757",
-   "file": {
-    "path": "fx_tex_3475ba7898fb2e34.texture",
-    "size": 21061,
-    "crc32": "89f22f70"
-   },
-   "stream": {
-    "name": "data/am/423d16aa76b5085d.stream",
-    "file": {
-     "path": "data/am/423d16aa76b5085d.stream",
-     "size": 54498,
-     "crc32": "daa723a0"
-    }
-   },
-   "dependencies": []
-  },
-  {
-   "key": {
-    "type": "material",
-    "name": "content/mods/warp_fx/shared/fx_8df5ad82173b8ec8"
-   },
-   "name_hash": "223b825638633a6e",
-   "file": {
-    "path": "fx_8df5ad82173b8ec8.material",
-    "size": 68,
-    "crc32": "6372439b"
-   },
-   "stream": {
-    "name": "data/am/a2c71525d9ae4014",
-    "file": {
-     "path": "data/am/a2c71525d9ae4014",
-     "size": 120,
-     "crc32": "e7a89ba4"
-    }
-   },
-   "dependencies": [
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_16a55f2b4445b817"
-    },
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_1399775086a479fd"
-    },
-    {
-     "type": "texture",
-     "name": "content/mods/warp_fx/shared/fx_tex_3475ba7898fb2e34"
-    },
-    {
-     "type": "material",
-     "name": "content/mods/warp_fx/shared/shader_4c350f3a186b9098"
-    },
-    {
-     "type": "material",
-     "name": "content/mods/warp_fx/shared/shader_cfe7f61e8e475a1a"
-    }
-   ]
+    "path": "red_lightning_skin.texture"
+   }
   },
   {
    "key": {
     "type": "unit",
-    "name": "content/mods/warp_fx/shared/fx_unit_2606c2f0ba7bdb2e"
+    "name": "content/mods/custom_assets/game/fx_unit_2606c2f0ba7bdb2e_1a314564"
    },
-   "name_hash": "4b44f25f72f5c134",
    "file": {
-    "path": "fx_unit_2606c2f0ba7bdb2e.unit",
-    "size": 62167,
-    "crc32": "8e2ede59"
-   },
-   "stream": null,
-   "dependencies": [
-    {
-     "type": "material",
-     "name": "content/mods/warp_fx/shared/fx_8df5ad82173b8ec8"
-    }
-   ]
+    "path": "fx_unit_2606c2f0ba7bdb2e_1a314564.unit"
+   }
   },
   {
    "key": {
     "type": "unit",
-    "name": "content/mods/warp_fx/shared/fx_unit_964f3c8f62d272a9"
+    "name": "content/mods/custom_assets/game/fx_unit_34b0786a5d19e723_bbd4d7a8"
    },
-   "name_hash": "16b9ec9175de7a03",
    "file": {
-    "path": "fx_unit_964f3c8f62d272a9.unit",
-    "size": 62251,
-    "crc32": "4c3f9bf2"
+    "path": "fx_unit_34b0786a5d19e723_bbd4d7a8.unit"
+   }
+  },
+  {
+   "key": {
+    "type": "particles",
+    "name": "content/mods/warp_fx/red_lightning/gib_splatter_protectorate_chainlightning_01"
    },
-   "stream": null,
-   "dependencies": [
-    {
-     "type": "material",
-     "name": "content/mods/warp_fx/shared/fx_8df5ad82173b8ec8"
-    }
-   ]
+   "file": {
+    "path": "gib_splatter_protectorate_chainlightning_01.particles"
+   }
+  },
+  {
+   "key": {
+    "type": "particles",
+    "name": "content/mods/warp_fx/red_lightning/protectorate_chainlightning_attack_hands_fp"
+   },
+   "file": {
+    "path": "protectorate_chainlightning_attack_hands_fp.particles"
+   }
+  },
+  {
+   "key": {
+    "type": "unit",
+    "name": "content/mods/custom_assets/game/fx_unit_5ffac2ab3a2745d9_38444832"
+   },
+   "file": {
+    "path": "fx_unit_5ffac2ab3a2745d9_38444832.unit"
+   }
+  },
+  {
+   "key": {
+    "type": "unit",
+    "name": "content/mods/custom_assets/game/fx_unit_964f3c8f62d272a9_892f75a2"
+   },
+   "file": {
+    "path": "fx_unit_964f3c8f62d272a9_892f75a2.unit"
+   }
   },
   {
    "key": {
     "type": "particles",
     "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_attacking_link_01"
    },
-   "name_hash": "de69f3f451f5d481",
    "file": {
-    "path": "force_staff_chainlightning_attacking_link_01.particles",
-    "size": 5983,
-    "crc32": "05b369bb"
-   },
-   "stream": null,
-   "dependencies": [
-    {
-     "type": "unit",
-     "name": "content/mods/warp_fx/shared/fx_unit_2606c2f0ba7bdb2e"
-    },
-    {
-     "type": "material",
-     "name": "content/mods/warp_fx/shared/fx_d60e730f427f6fa1_9ef5233d"
-    },
-    {
-     "type": "unit",
-     "name": "content/mods/warp_fx/shared/fx_unit_964f3c8f62d272a9"
-    }
-   ]
-  },
-  {
-   "key": {
-    "type": "unit",
-    "name": "content/mods/warp_fx/shared/fx_unit_c4c3b5ff76d1caeb"
-   },
-   "name_hash": "9a33e19fc983d841",
-   "file": {
-    "path": "fx_unit_c4c3b5ff76d1caeb.unit",
-    "size": 131839,
-    "crc32": "c014391e"
-   },
-   "stream": null,
-   "dependencies": [
-    {
-     "type": "material",
-     "name": "content/mods/warp_fx/shared/fx_8df5ad82173b8ec8"
-    }
-   ]
-  },
-  {
-   "key": {
-    "type": "particles",
-    "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_attacking_link_02"
-   },
-   "name_hash": "73f3b57b093e9777",
-   "file": {
-    "path": "force_staff_chainlightning_attacking_link_02.particles",
-    "size": 7312,
-    "crc32": "47f3502a"
-   },
-   "stream": null,
-   "dependencies": [
-    {
-     "type": "unit",
-     "name": "content/mods/warp_fx/shared/fx_unit_2606c2f0ba7bdb2e"
-    },
-    {
-     "type": "material",
-     "name": "content/mods/warp_fx/shared/fx_d60e730f427f6fa1_9ef5233d"
-    },
-    {
-     "type": "unit",
-     "name": "content/mods/warp_fx/shared/fx_unit_c4c3b5ff76d1caeb"
-    },
-    {
-     "type": "unit",
-     "name": "content/mods/warp_fx/shared/fx_unit_964f3c8f62d272a9"
-    }
-   ]
-  },
-  {
-   "key": {
-    "type": "particles",
-    "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_attacking_link_03"
-   },
-   "name_hash": "ae8bfe1307883009",
-   "file": {
-    "path": "force_staff_chainlightning_attacking_link_03.particles",
-    "size": 7312,
-    "crc32": "8b85d0b6"
-   },
-   "stream": null,
-   "dependencies": [
-    {
-     "type": "unit",
-     "name": "content/mods/warp_fx/shared/fx_unit_2606c2f0ba7bdb2e"
-    },
-    {
-     "type": "material",
-     "name": "content/mods/warp_fx/shared/fx_d60e730f427f6fa1_9ef5233d"
-    },
-    {
-     "type": "unit",
-     "name": "content/mods/warp_fx/shared/fx_unit_c4c3b5ff76d1caeb"
-    },
-    {
-     "type": "unit",
-     "name": "content/mods/warp_fx/shared/fx_unit_964f3c8f62d272a9"
-    }
-   ]
+    "path": "force_staff_chainlightning_attacking_link_01.particles"
+   }
   },
   {
    "key": {
     "type": "particles",
     "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_impact_looping"
    },
-   "name_hash": "42f7c344303bcdb0",
    "file": {
-    "path": "force_staff_chainlightning_impact_looping.particles",
-    "size": 5983,
-    "crc32": "758a6352"
+    "path": "force_staff_chainlightning_impact_looping.particles"
+   }
+  },
+  {
+   "key": {
+    "type": "unit",
+    "name": "content/mods/custom_assets/game/fx_unit_c4c3b5ff76d1caeb_97109a58"
    },
-   "stream": null,
-   "dependencies": [
-    {
-     "type": "unit",
-     "name": "content/mods/warp_fx/shared/fx_unit_2606c2f0ba7bdb2e"
-    },
-    {
-     "type": "material",
-     "name": "content/mods/warp_fx/shared/fx_d60e730f427f6fa1_9ef5233d"
-    },
-    {
-     "type": "unit",
-     "name": "content/mods/warp_fx/shared/fx_unit_964f3c8f62d272a9"
-    }
-   ]
+   "file": {
+    "path": "fx_unit_c4c3b5ff76d1caeb_97109a58.unit"
+   }
+  },
+  {
+   "key": {
+    "type": "particles",
+    "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_attacking_link_02"
+   },
+   "file": {
+    "path": "force_staff_chainlightning_attacking_link_02.particles"
+   }
+  },
+  {
+   "key": {
+    "type": "particles",
+    "name": "content/mods/warp_fx/red_lightning/force_staff_chainlightning_attacking_link_03"
+   },
+   "file": {
+    "path": "force_staff_chainlightning_attacking_link_03.particles"
+   }
+  },
+  {
+   "key": {
+    "type": "unit",
+    "name": "content/mods/custom_assets/game/fx_unit_e65bab456c9a363c_d8935a33"
+   },
+   "file": {
+    "path": "fx_unit_e65bab456c9a363c_d8935a33.unit"
+   }
+  },
+  {
+   "key": {
+    "type": "particles",
+    "name": "content/mods/warp_fx/red_lightning/protectorate_chainlightning_gib_torso_small_01"
+   },
+   "file": {
+    "path": "protectorate_chainlightning_gib_torso_small_01.particles"
+   }
+  },
+  {
+   "key": {
+    "type": "particles",
+    "name": "content/mods/warp_fx/red_lightning/protectorate_chainlightning_gib_torso_small_02"
+   },
+   "file": {
+    "path": "protectorate_chainlightning_gib_torso_small_02.particles"
+   }
+  },
+  {
+   "key": {
+    "type": "particles",
+    "name": "content/mods/warp_fx/red_lightning/protectorate_chainlightning_gib_torso_small_03"
+   },
+   "file": {
+    "path": "protectorate_chainlightning_gib_torso_small_03.particles"
+   }
   }
- ],
- "external_resources": []
+ ]
 }

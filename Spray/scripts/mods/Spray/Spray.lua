@@ -18,7 +18,7 @@ local CACHE_LIMIT = 200
 local DECAL_ASSET = "Spray:spray_decal"
 local SOUND_ASSET = "Spray:spray_sound"
 local SOUND_EVENT = "wwise/events/spray/play_spray"
-local CUSTOM_ASSETS_API = 1
+local CUSTOM_ASSETS_API = 2
 local REACH = 6
 -- one spray a second, receivers hold each players new sprays to the same pace
 local COOLDOWN = 1

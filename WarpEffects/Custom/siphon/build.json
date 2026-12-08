@@ -1,0 +1,235 @@
+{
+ "roots": [
+  {
+   "type": "particles",
+   "name": "content/mods/warp_fx/psyker/screen_biomancer_souls"
+  },
+  {
+   "type": "particles",
+   "name": "content/mods/warp_fx/psyker/screen_biomancer_maxsouls"
+  },
+  {
+   "type": "particles",
+   "name": "content/mods/warp_fx/psyker/biomancer_soul"
+  }
+ ],
+ "resources": [
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_27574758732c0ad5_72831818"
+   },
+   "file": {
+    "path": "fx_tex_27574758732c0ad5_72831818.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/723571759616a5e5.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_27cbc7907eeff5ba_a9ebbd90"
+   },
+   "file": {
+    "path": "fx_tex_27cbc7907eeff5ba_a9ebbd90.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/8774b3c84e4c1bcc.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_93ae172fa56a063a_0d7d7ad7"
+   },
+   "file": {
+    "path": "fx_tex_93ae172fa56a063a_0d7d7ad7.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_b6e6ebf1778133ef_e56ea15b"
+   },
+   "file": {
+    "path": "fx_tex_b6e6ebf1778133ef_e56ea15b.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/bb5c91a2d4b9b9f2.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_bdeca3a33390885e_939d7ddb"
+   },
+   "file": {
+    "path": "fx_tex_bdeca3a33390885e_939d7ddb.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/985937f3a0f63297.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_13d9750b23a69822_e666729a"
+   },
+   "file": {
+    "path": "fx_13d9750b23a69822_e666729a.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/c694bf6403f76b50"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_4965c11b8eea8968_a6f8eeac"
+   },
+   "file": {
+    "path": "fx_4965c11b8eea8968_a6f8eeac.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/1180b8cf3edd1ff4"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "particles",
+    "name": "content/mods/warp_fx/psyker/screen_biomancer_maxsouls"
+   },
+   "file": {
+    "path": "screen_biomancer_maxsouls.particles"
+   }
+  },
+  {
+   "key": {
+    "type": "particles",
+    "name": "content/mods/warp_fx/psyker/screen_biomancer_souls"
+   },
+   "file": {
+    "path": "screen_biomancer_souls.particles"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_d516f85947af4619_26b9f6d6"
+   },
+   "file": {
+    "path": "fx_tex_d516f85947af4619_26b9f6d6.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_d8d2a9dc03769ae5_aa1ed861"
+   },
+   "file": {
+    "path": "fx_tex_d8d2a9dc03769ae5_aa1ed861.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/27371f815c1fce1b.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_dbc78d9223242b59_65bb3f12"
+   },
+   "file": {
+    "path": "fx_tex_dbc78d9223242b59_65bb3f12.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/1adc36f19c7410d3.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_f5080836d5d7c71b_ed8a2833"
+   },
+   "file": {
+    "path": "fx_tex_f5080836d5d7c71b_ed8a2833.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/c3af1107e139c29b.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_f56c7706b867458e_ac75bb05"
+   },
+   "file": {
+    "path": "fx_tex_f56c7706b867458e_ac75bb05.texture"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/2bbb7fc29d53b9d4.stream"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "texture",
+    "name": "content/mods/custom_assets/game/fx_tex_ff9c03c9615b6628_18c5a1c2"
+   },
+   "file": {
+    "path": "fx_tex_ff9c03c9615b6628_18c5a1c2.texture"
+   }
+  },
+  {
+   "key": {
+    "type": "material",
+    "name": "content/mods/custom_assets/game/fx_22566f23ab47e4d3_9504e13d"
+   },
+   "file": {
+    "path": "fx_22566f23ab47e4d3_9504e13d.material"
+   },
+   "stream": {
+    "file": {
+     "path": "data/am/5895564b233d77d2"
+    }
+   }
+  },
+  {
+   "key": {
+    "type": "unit",
+    "name": "content/mods/custom_assets/game/fx_unit_0770c0ee55ee5a21_b833075d"
+   },
+   "file": {
+    "path": "fx_unit_0770c0ee55ee5a21_b833075d.unit"
+   }
+  },
+  {
+   "key": {
+    "type": "particles",
+    "name": "content/mods/warp_fx/psyker/biomancer_soul"
+   },
+   "file": {
+    "path": "biomancer_soul.particles"
+   }
+  }
+ ]
+}

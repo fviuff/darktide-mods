@@ -1,7 +1,7 @@
 {
     "name": "Miku Idols",
     "author": "fviuff",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Heretic idols are Miku. Orginal model: Ply_20104320 by Tiffany, CC Attribution-NonCommercial-NoDerivs",
     "order": {
         "require": ["CustomAssets"],

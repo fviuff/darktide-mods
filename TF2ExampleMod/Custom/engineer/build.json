@@ -1,0 +1,19 @@
+{
+  "roots":[{"type":"unit","name":"content/mods/tf2examplemod/engineer"}],
+  "resources":[
+    {"key":{"type":"bones","name":"content/mods/tf2examplemod/engineer_bones"},"file":{"path":"engineer_bones.bones"}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/engineer_material_0_bc"},"file":{"path":"engineer_material_0_bc.texture"},"stream":{"file":{"path":"data/am/25fd8701d0f5db02.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/engineer_material_0_nm"},"file":{"path":"engineer_material_0_nm.texture"},"stream":{"file":{"path":"data/am/1a903825e7ce0384.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/engineer_material_0_orm"},"file":{"path":"engineer_material_0_orm.texture"},"stream":{"file":{"path":"data/am/72290b1c4b4b5b23.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/engineer_material_0"},"file":{"path":"engineer_material_0.material"},"stream":{"file":{"path":"data/am/ea8818595032b15f"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/engineer_material_1_bc"},"file":{"path":"engineer_material_1_bc.texture"},"stream":{"file":{"path":"data/am/be5f6df8d5a4e1b4.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/engineer_material_1_nm"},"file":{"path":"engineer_material_1_nm.texture"},"stream":{"file":{"path":"data/am/77eb8cfc527d8ddc.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/engineer_material_1_orm"},"file":{"path":"engineer_material_1_orm.texture"},"stream":{"file":{"path":"data/am/3f9ec2e138bdf13b.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/engineer_material_1"},"file":{"path":"engineer_material_1.material"},"stream":{"file":{"path":"data/am/8aaa7a08c0876fd7"}}},
+    {"key":{"type":"unit","name":"content/mods/tf2examplemod/engineer"},"file":{"path":"engineer.unit"}}
+  ],
+  "external_resources":[
+    {"key":{"type":"material","name":"#ID[cfe7f61e8e475a1a]"}},
+    {"key":{"type":"material","name":"content/parent_materials/substance_basic"}}
+  ]
+}

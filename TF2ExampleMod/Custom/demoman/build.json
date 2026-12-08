@@ -1,0 +1,23 @@
+{
+  "roots":[{"type":"unit","name":"content/mods/tf2examplemod/demoman"}],
+  "resources":[
+    {"key":{"type":"bones","name":"content/mods/tf2examplemod/demoman_bones"},"file":{"path":"demoman_bones.bones"}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/demoman_material_0_bc"},"file":{"path":"demoman_material_0_bc.texture"},"stream":{"file":{"path":"data/am/66cdb073049a20d6.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/demoman_material_0_nm"},"file":{"path":"demoman_material_0_nm.texture"},"stream":{"file":{"path":"data/am/0216f827c61c6843.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/demoman_material_0_orm"},"file":{"path":"demoman_material_0_orm.texture"},"stream":{"file":{"path":"data/am/79d8d5e7a3626982.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/demoman_material_0"},"file":{"path":"demoman_material_0.material"},"stream":{"file":{"path":"data/am/548a90b0d5005e39"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/demoman_material_1_bc"},"file":{"path":"demoman_material_1_bc.texture"},"stream":{"file":{"path":"data/am/e3eb83093ceb5532.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/demoman_material_1_nm"},"file":{"path":"demoman_material_1_nm.texture"},"stream":{"file":{"path":"data/am/9e42f2e69743a823.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/demoman_material_1_orm"},"file":{"path":"demoman_material_1_orm.texture"},"stream":{"file":{"path":"data/am/3c949bac502db352.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/demoman_material_1"},"file":{"path":"demoman_material_1.material"},"stream":{"file":{"path":"data/am/7f106c5185ced754"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/demoman_material_2_bc"},"file":{"path":"demoman_material_2_bc.texture"},"stream":{"file":{"path":"data/am/3368aae57acf39b7.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/demoman_material_2_nm"},"file":{"path":"demoman_material_2_nm.texture"},"stream":{"file":{"path":"data/am/b41f544ccd08500d.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/demoman_material_2_orm"},"file":{"path":"demoman_material_2_orm.texture"},"stream":{"file":{"path":"data/am/bee9154f547eb456.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/demoman_material_2"},"file":{"path":"demoman_material_2.material"},"stream":{"file":{"path":"data/am/f1cfd82b531b4a8e"}}},
+    {"key":{"type":"unit","name":"content/mods/tf2examplemod/demoman"},"file":{"path":"demoman.unit"}}
+  ],
+  "external_resources":[
+    {"key":{"type":"material","name":"#ID[cfe7f61e8e475a1a]"}},
+    {"key":{"type":"material","name":"content/parent_materials/substance_basic"}}
+  ]
+}

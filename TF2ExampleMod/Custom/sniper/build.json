@@ -1,0 +1,31 @@
+{
+  "roots":[{"type":"unit","name":"content/mods/tf2examplemod/sniper"}],
+  "resources":[
+    {"key":{"type":"bones","name":"content/mods/tf2examplemod/sniper_bones"},"file":{"path":"sniper_bones.bones"}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/sniper_material_0_bc"},"file":{"path":"sniper_material_0_bc.texture"},"stream":{"file":{"path":"data/am/45bda9bae405428d.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/sniper_material_0_nm"},"file":{"path":"sniper_material_0_nm.texture"},"stream":{"file":{"path":"data/am/3f631619d1915671.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/sniper_material_0_orm"},"file":{"path":"sniper_material_0_orm.texture"},"stream":{"file":{"path":"data/am/f25011834ccd52b0.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/sniper_material_0"},"file":{"path":"sniper_material_0.material"},"stream":{"file":{"path":"data/am/fcf942a07ca4df1d"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/sniper_material_1_bc"},"file":{"path":"sniper_material_1_bc.texture"},"stream":{"file":{"path":"data/am/179f084ab05f31bd.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/sniper_material_1_nm"},"file":{"path":"sniper_material_1_nm.texture"},"stream":{"file":{"path":"data/am/c21dbd05cac1f97f.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/sniper_material_1_orm"},"file":{"path":"sniper_material_1_orm.texture"},"stream":{"file":{"path":"data/am/0ac79c8d7022a122.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/sniper_material_1"},"file":{"path":"sniper_material_1.material"},"stream":{"file":{"path":"data/am/a15207cb3273cb9c"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/sniper_material_2_bc"},"file":{"path":"sniper_material_2_bc.texture"},"stream":{"file":{"path":"data/am/cb456bed9789519a.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/sniper_material_2_nm"},"file":{"path":"sniper_material_2_nm.texture"},"stream":{"file":{"path":"data/am/ebc11fc8f8ad4d84.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/sniper_material_2_orm"},"file":{"path":"sniper_material_2_orm.texture"},"stream":{"file":{"path":"data/am/e7e0212cbdf5b051.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/sniper_material_2"},"file":{"path":"sniper_material_2.material"},"stream":{"file":{"path":"data/am/8f1103a60bbcb956"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/sniper_material_3_bc"},"file":{"path":"sniper_material_3_bc.texture"},"stream":{"file":{"path":"data/am/2d0f8c765becfe22.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/sniper_material_3_nm"},"file":{"path":"sniper_material_3_nm.texture"},"stream":{"file":{"path":"data/am/116c2c41b9d04c4b.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/sniper_material_3_orm"},"file":{"path":"sniper_material_3_orm.texture"},"stream":{"file":{"path":"data/am/a46e1c4e388668ee.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/sniper_material_3"},"file":{"path":"sniper_material_3.material"},"stream":{"file":{"path":"data/am/fed5af7a5da94dba"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/sniper_material_4_bc"},"file":{"path":"sniper_material_4_bc.texture"},"stream":{"file":{"path":"data/am/14bc4a3d5741cb27.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/sniper_material_4_nm"},"file":{"path":"sniper_material_4_nm.texture"},"stream":{"file":{"path":"data/am/c5128fe4a0fb9d05.stream"}}},
+    {"key":{"type":"texture","name":"content/mods/tf2examplemod/sniper_material_4_orm"},"file":{"path":"sniper_material_4_orm.texture"},"stream":{"file":{"path":"data/am/2ab085c47ad30537.stream"}}},
+    {"key":{"type":"material","name":"content/mods/tf2examplemod/sniper_material_4"},"file":{"path":"sniper_material_4.material"},"stream":{"file":{"path":"data/am/ba131a9f4d45b39a"}}},
+    {"key":{"type":"unit","name":"content/mods/tf2examplemod/sniper"},"file":{"path":"sniper.unit"}}
+  ],
+  "external_resources":[
+    {"key":{"type":"material","name":"#ID[cfe7f61e8e475a1a]"}},
+    {"key":{"type":"material","name":"content/parent_materials/substance_basic"}}
+  ]
+}
