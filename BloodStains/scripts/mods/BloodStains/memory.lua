@@ -1,13 +1,11 @@
 local mod = get_mod("BloodStains")
 local Breed = require("scripts/utilities/breed")
 local PlayerUnitStatus = require("scripts/utilities/attack/player_unit_status")
-local os = Mods.lua.os
 
 -- The killer shows up this long before the end
 local KILLER_TIME = 1.2
 local ENEMY_RADIUS = 10
 local ENEMY_INTERVAL = 0.25
-local FLOOR_FILTER = "filter_player_character_shooting_raycast_statics"
 
 local memory = {
     KILLER_TIME = KILLER_TIME,
@@ -48,6 +46,7 @@ local function follow_player()
         player = local_player,
         character_state = unit_data:read_component("character_state"),
         inventory = unit_data:read_component("inventory"),
+        inair = unit_data:read_component("inair_state"),
         state = nil,
         slot = nil,
         slots = {},
@@ -89,12 +88,20 @@ local function slots_since(start)
     return result
 end
 
+-- Where you last stood, nobody can walk up to the bottom of a pit or over a ledge
+local function note_ground()
+    if player.inair.on_ground and not PlayerUnitStatus.is_disabled_for_mission_failure(player.character_state) then
+        player.ground = { Vector3.to_elements(Unit.world_position(player.unit, 1)) }
+    end
+end
+
 local function look_around()
     if clock < next_look_around then
         return
     end
 
     next_look_around = clock + ENEMY_INTERVAL
+    note_ground()
 
     local extension = Managers.state.extension
     local side = extension:system("side_system").side_by_unit[player.unit]
@@ -147,26 +154,6 @@ local function look_of(unit, breed)
     return { breed = breed.name, scale = Unit.local_scale(unit, 1).x, items = items, overrides = overrides }
 end
 
-local function mission()
-    local state = Managers.state
-
-    return {
-        name = state.mission:mission_name(),
-        side_mission = state.mission:side_mission_name(),
-        circumstance = state.circumstance:circumstance_name(),
-        challenge = state.difficulty:get_challenge(),
-        resistance = state.difficulty:get_resistance(),
-    }
-end
-
-local function floor_under(unit)
-    local position = Unit.world_position(unit, 1)
-    local hit, floor = PhysicsWorld.raycast(World.physics_world(Unit.world(unit)), position + Vector3(0, 0, 0.5), Vector3.down(), 3,
-        "closest", "types", "statics", "collision_filter", FLOOR_FILTER)
-
-    return { Vector3.to_elements(hit and floor or position) }
-end
-
 local function snapshot()
     local length = mod:get("replay_length")
     local killer, breed = killer_unit()
@@ -180,26 +167,13 @@ local function snapshot()
 
     return {
         kept = kept,
-        position = floor_under(player.unit),
+        position = player.ground or { Vector3.to_elements(Unit.world_position(player.unit, 1)) },
         breed = profile.archetype.breed,
-        archetype = profile.archetype.name,
-        character = profile.name,
         look = store.look_of(profile),
         -- The clip starts no earlier than the ring did
         slots = slots_since(math.max(clock - length, player.since)),
         killer = killer and look_of(killer, breed),
-        mission = mission(),
-        date = os.time(),
-        replay_length = length,
     }
-end
-
-local function take_down()
-    local stain = down
-
-    down = nil
-
-    return stain
 end
 
 local function watch_state()
@@ -212,29 +186,29 @@ local function watch_state()
 
     player.state = state
 
+    local pending = down
+
+    down = nil
+
+    if state == "dead" and was == "knocked_down" then
+        -- Bleeding out shows how you went down, with downs recorded that one is already kept
+        return pending or not mod:get("knockdowns") and snapshot() or nil
+    end
+
+    if pending then
+        native.drop(pending.kept)
+    end
+
     if state == "dead" then
-        -- Bleeding out shows how you went down, anything else how you died
-        if was ~= "knocked_down" and down then
-            native.drop(take_down().kept)
-        end
+        return snapshot()
+    elseif state == "knocked_down" then
+        local stain = snapshot()
 
-        return take_down() or snapshot()
-    elseif PlayerUnitStatus.is_disabled_for_mission_failure(player.character_state) then
-        if state ~= "hogtied" then
-            if down then
-                native.drop(down.kept)
-            end
-
-            down = snapshot()
-        end
-    elseif down then
-        local stain = take_down()
-
-        if was == "knocked_down" and mod:get("knockdowns") then
+        if mod:get("knockdowns") then
             return stain
         end
 
-        native.drop(stain.kept)
+        down = stain
     end
 
     return nil
@@ -244,7 +218,7 @@ function memory.update(now)
     clock = now
 
     if not follow_player() then
-        return take_down()
+        return nil
     end
 
     note_slot()
@@ -253,9 +227,9 @@ function memory.update(now)
     return watch_state()
 end
 
--- The mission is lost with everyone down, nobody has to die for it
-function memory.finish()
-    return take_down()
+-- As if you died right now
+function memory.save()
+    return player and ALIVE[player.unit] and snapshot() or nil
 end
 
 -- A new replay length needs a new ring
@@ -265,6 +239,7 @@ end
 
 function memory.clear()
     player = nil
+    down = nil
     native.follow(nil, 0)
 end
 

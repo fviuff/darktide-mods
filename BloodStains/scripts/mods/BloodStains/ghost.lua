@@ -71,11 +71,38 @@ end
 
 -- Killer
 
+local function show_killer(killer, shown)
+    Unit.set_unit_visibility(killer.unit, shown, true)
+
+    if shown then
+        for _, item_unit in ipairs(killer.hidden_items) do
+            Unit.set_unit_visibility(item_unit, false, true)
+        end
+    end
+end
+
+-- Patches can take items and enemies out again
+local function still_in_game(killer)
+    for _, entry in ipairs(killer.items) do
+        if not MasterItems.item_exists(entry.name) then
+            return false
+        end
+    end
+
+    for _, name in ipairs(killer.overrides) do
+        if not MasterItems.item_exists(name) then
+            return false
+        end
+    end
+
+    return rawget(Breeds, killer.breed) ~= nil
+end
+
 -- Missions load every enemy breed, so the base unit is there
 local function spawn_killer(killer, loaded)
     local duration, position, rotation = native.clip(loaded, 1)
 
-    if not duration then
+    if not duration or not still_in_game(killer) then
         return nil
     end
 
@@ -87,7 +114,7 @@ local function spawn_killer(killer, loaded)
 
     local spawner = UIUnitSpawner:new(world)
     local unit = spawner:spawn_unit(breed.base_unit, pose)
-    local parts = {}
+    local parts, hidden_items = {}, {}
     local settings = { world = world, unit_spawner = spawner, character_unit = unit, item_definitions = definitions, is_minion = true }
 
     for _, name in ipairs(killer.overrides) do
@@ -113,13 +140,17 @@ local function spawn_killer(killer, loaded)
         end
 
         if not entry.visible then
-            Unit.set_unit_visibility(item_unit, false, true)
+            hidden_items[#hidden_items + 1] = item_unit
         end
     end
 
     red(unit, MINION_OUTLINE)
 
-    return { unit = unit, spawner = spawner, parts = parts, duration = duration, fade = faded(unit, breed, 1) }
+    local spawned = { unit = unit, spawner = spawner, parts = parts, hidden_items = hidden_items, duration = duration, fade = faded(unit, breed, 1) }
+
+    show_killer(spawned, true)
+
+    return spawned
 end
 
 local function remove_killer(killer)
@@ -148,7 +179,7 @@ local function update_killer(killer, loaded, t, ends, over)
     if not killer.playing then
         killer.shown_at = t
         killer.playing = native.play(loaded, 1, killer.unit, ends - killer.duration)
-        Unit.set_unit_visibility(killer.unit, true, true)
+        show_killer(killer, true)
     end
 
     local hidden = over > 0 and math.min(over / MATERIALIZE_OUT, 1) or 1 - math.min((t - killer.shown_at) / KILLER_IN, 1)
@@ -340,7 +371,7 @@ local function rest(g)
         end
 
         killer.playing, killer.hidden = nil, nil
-        Unit.set_unit_visibility(killer.unit, false, true)
+        show_killer(killer, false)
     end
 end
 
@@ -423,7 +454,7 @@ local function update_ghost(stain, t)
             g.warm = g.warm - 1
         else
             if g.killer then
-                Unit.set_unit_visibility(g.killer.unit, false, true)
+                show_killer(g.killer, false)
             end
 
             g.ready = true

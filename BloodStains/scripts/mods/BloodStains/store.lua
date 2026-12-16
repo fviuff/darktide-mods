@@ -1,7 +1,10 @@
+local mod = get_mod("BloodStains")
 local ItemSlotSettings = require("scripts/settings/item/item_slot_settings")
 
+local os = Mods.lua.os
+
 local INDEX = "stains.json"
-local SAVED = { "clip", "position", "breed", "archetype", "character", "slots", "killer", "mission", "date", "replay_length" }
+local SAVED = { "clip", "position", "breed", "slots", "killer" }
 local LOOKS = { "archetype", "gender", "body_build", "character_height" }
 -- Item overrides that dont show
 local HIDDEN = { traits = true, perks = true, base_stats = true, expertise_stat_increases = true }
@@ -9,14 +12,15 @@ local HIDDEN = { traits = true, perks = true, base_stats = true, expertise_stat_
 local store = {}
 
 local native
+local folder
 local count = 0
 
 function store.init(native_module)
     native = native_module
 end
 
-local function path(level, file)
-    return native.folder(level) .. "\\" .. file
+local function path(file)
+    return folder .. "\\" .. file
 end
 
 -- Json with sorted keys, so the same look is the same text
@@ -73,7 +77,7 @@ function store.look_of(profile)
     return sorted_json(look)
 end
 
-local function write_index(level, stains)
+function store.write(stains)
     local looks, places, list = {}, {}, {}
 
     for _, stain in ipairs(stains) do
@@ -92,11 +96,15 @@ local function write_index(level, stains)
         list[#list + 1] = saved
     end
 
-    native.write(path(level, INDEX), cjson.encode({ looks = looks, stains = list }))
+    if not native.write(path(INDEX), cjson.encode({ looks = looks, stains = list })) then
+        mod:error("cant write %s", INDEX)
+    end
 end
 
 function store.load(level)
-    local text = native.read(path(level, INDEX))
+    folder = native.folder(level)
+
+    local text = native.read(path(INDEX))
     local index = text and cjson.decode(text) or { looks = {}, stains = {} }
 
     for _, stain in ipairs(index.stains) do
@@ -106,21 +114,19 @@ function store.load(level)
     return index.stains
 end
 
-function store.load_clip(level, stain)
-    return native.load(path(level, stain.clip))
+function store.load_clip(stain)
+    return native.load(path(stain.clip))
 end
 
-function store.save(level, stain, stains)
+function store.save_clip(stain)
     count = count + 1
-    stain.clip = stain.date .. "_" .. count .. ".bin"
-    native.save(stain.kept, path(level, stain.clip))
+    stain.clip = os.time() .. "_" .. count .. ".bin"
+    native.save(stain.kept, path(stain.clip))
     stain.kept = nil
-    write_index(level, stains)
 end
 
-function store.remove(level, stain, stains)
-    native.remove(path(level, stain.clip))
-    write_index(level, stains)
+function store.remove_clip(stain)
+    native.remove(path(stain.clip))
 end
 
 return store

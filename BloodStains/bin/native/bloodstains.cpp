@@ -454,6 +454,8 @@ static void record(Ring &r, const u8 *unit, double now) {
     const float *local = field<const float *>(unit, engine.locals);
     if (!r.written) {
         memcpy(r.first.data(), local, r.first.size() * 4);
+        // Where the unit stands has to be there even when it never moves
+        r.slide[0] = add_to_rows(r, &r.first[9], 12);
         r.due = now;
     } else if (now < r.due) {
         return;
@@ -587,6 +589,8 @@ static const float TOLERANCE = 0.0014f;
 static const float ROUNDING = 0.33f;
 static const float PLACE_UNIT = 1.0f / 4096;
 static const int MAX_FRAMES = 511;
+// A turn part is at most half the root of 2, times this it still fits 13 bits
+static const float TURN_UNITS = 5790;
 
 struct Odds {
     u16 fast = 32768, slow = 32768;
@@ -741,7 +745,7 @@ static void code_turn(Coder &c, float *q) {
     big = (int)c.plain(2, big);
     for (int n = 0; n < 4; ++n) {
         if (n == big) continue;
-        q[n] = ((float)c.plain(13, (u32)lroundf(q[n] * sign * 5792) + 4096) - 4096) / 5792;
+        q[n] = ((float)c.plain(13, (u32)lroundf(q[n] * sign * TURN_UNITS) + 4096) - 4096) / TURN_UNITS;
         sum += q[n] * q[n];
     }
     q[big] = sqrtf(sum < 1 ? 1 - sum : 0);
@@ -942,7 +946,9 @@ static bool write_file(const char *path, const void *bytes, size_t length) {
     BOOL ok = WriteFile(file, bytes, (DWORD)length, &written, nullptr) && written == length;
     CloseHandle(file);
     // Written next to it first, closing the game mid write keeps the old file
-    return ok && MoveFileExW(temp.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING);
+    ok = ok && MoveFileExW(temp.c_str(), target.c_str(), MOVEFILE_REPLACE_EXISTING);
+    if (!ok) DeleteFileW(temp.c_str());
+    return ok;
 }
 
 static bool read_file(const char *path, std::vector<u8> &out) {
@@ -1011,6 +1017,7 @@ EXPORT int bloodstains_read(const char *path, const char **out) {
 }
 
 EXPORT int bloodstains_remove(const char *path) {
+    while (saving) Sleep(1);
     return DeleteFileW(wide(path).c_str());
 }
 
@@ -1102,12 +1109,24 @@ EXPORT int bloodstains_frame(double now, float *you_at) {
     return player != nullptr;
 }
 
+// A power cut can leave a file cut short or all zeros, reading that would take the game down
+static bool whole(const std::vector<u8> &file) {
+    u32 clips = file.size() >= 4 ? *(const u32 *)file.data() : 0;
+    if (clips != 1 && clips != 2) return false;
+    size_t at = 4;
+    for (u32 c = 0; c < clips; ++c) {
+        if (at + 4 > file.size()) return false;
+        at += 4 + (size_t)*(const u32 *)&file[at];
+    }
+    return at == file.size();
+}
+
 EXPORT int bloodstains_load(const char *path) {
     while (saving) Sleep(1);
     for (int i = 0; i < 16; ++i) {
         Loaded &l = loaded[i];
         if (l.count) continue;
-        if (!read_file(path, file_bytes)) return -1;
+        if (!read_file(path, file_bytes) || !whole(file_bytes)) return -1;
         u32 clips = *(const u32 *)file_bytes.data();
         size_t at = 4;
         for (u32 c = 0; c < clips; ++c) {

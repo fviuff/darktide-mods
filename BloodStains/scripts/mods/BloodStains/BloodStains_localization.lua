@@ -29,4 +29,13 @@ return {
 	stack_ghosts_description = {
 		en = "With this off if you die in the same spot you then replace the old ghost",
 	},
+	command_clear = {
+		en = "Delete the ghosts saved on this map",
+	},
+	command_save = {
+		en = "Save a ghost right here as if you died",
+	},
+	command_list = {
+		en = "List the ghosts on this map",
+	},
 }

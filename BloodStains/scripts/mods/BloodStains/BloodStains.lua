@@ -29,7 +29,7 @@ local RELEASE_RADIUS = 35
 local MAX_PREPARED = 4
 local PREPARE_INTERVAL = 0.25
 
-local world, level
+local world
 local level_template, level_name
 local clock = 0
 local next_prepare = 0
@@ -66,7 +66,7 @@ local function remove_stain(index)
     local stain = table.remove(stains, index)
 
     hide_stain(stain)
-    store.remove(level, stain, stains)
+    store.remove_clip(stain)
 end
 
 local function within(spot, x, y, z, radius)
@@ -88,13 +88,21 @@ local function add_stain(stain)
         remove_stain(1)
     end
 
-    -- Shows up from the next run on
-    stain.fresh = true
     stains[#stains + 1] = stain
-    store.save(level, stain, stains)
+    store.save_clip(stain)
+    store.write(stains)
 end
 
-local function nearer(a, b)
+-- Ones that played already make room for the rest of the pile
+local function rank(stain)
+    return stain.ghost and ghost.playing(stain) and 0 or stain.armed and 1 or 2
+end
+
+local function before(a, b)
+    if a.rank ~= b.rank then
+        return a.rank < b.rank
+    end
+
     return a.distance < b.distance
 end
 
@@ -111,17 +119,16 @@ local function prepare(x, y, z)
         end
 
         stain.distance = distance
+        stain.rank = rank(stain)
 
-        local playing = stain.ghost and ghost.playing(stain)
-
-        if playing or not stain.fresh and distance < (stain.ghost and RELEASE_RADIUS or PREPARE_RADIUS) then
+        if stain.rank == 0 or not stain.skip and distance < (stain.ghost and RELEASE_RADIUS or PREPARE_RADIUS) then
             near_stains[#near_stains + 1] = stain
         else
             hide_stain(stain)
         end
     end
 
-    table.sort(near_stains, nearer)
+    table.sort(near_stains, before)
 
     local spawned = false
 
@@ -131,11 +138,13 @@ local function prepare(x, y, z)
                 hide_stain(stain)
             end
         elseif not stain.ghost and not spawned then
-            local loaded = store.load_clip(level, stain)
+            local loaded = store.load_clip(stain)
 
             if loaded then
                 ghost.prepare(stain, loaded)
                 spawned = true
+            else
+                stain.skip = "cant load"
             end
         end
     end
@@ -160,11 +169,6 @@ end
 local function leave()
     local manager = Managers.world
     local world_exists = world ~= nil and manager:has_world("level_world") and manager:world("level_world") == world
-    local stain = memory.finish()
-
-    if stain and level then
-        add_stain(stain)
-    end
 
     -- Units of a world thats already gone cant be destroyed again
     if world_exists then
@@ -178,16 +182,20 @@ local function leave()
     native.reset()
     memory.clear()
     stains, near_stains = {}, {}
-    world, level = nil, nil
+    world = nil
 end
 
-local function enter(new_world, new_level)
-    world, level = new_world, new_level
+local function enter(new_world, level)
+    world = new_world
     stains = store.load(level)
 
     -- Max stains may have gone down since
-    while #stains > mod:get("max_stains") do
-        remove_stain(1)
+    if #stains > mod:get("max_stains") then
+        while #stains > mod:get("max_stains") do
+            remove_stain(1)
+        end
+
+        store.write(stains)
     end
 
     ghost.enter(world, stains[#stains])
@@ -236,6 +244,7 @@ mod.update = function(dt)
     local stain = memory.update(clock)
 
     if stain then
+        stain.skip = "next run"
         add_stain(stain)
     end
 
@@ -251,3 +260,64 @@ end
 mod.on_unload = function()
     leave()
 end
+
+-- Commands
+
+local function state_of(stain)
+    if stain.skip then
+        return stain.skip
+    elseif stain.ghost and ghost.playing(stain) then
+        return "playing"
+    elseif not stain.armed then
+        return "walk away and back"
+    elseif stain.ghost then
+        return ghost.ready(stain) and "ready" or "loading"
+    end
+
+    return stain.distance < PREPARE_RADIUS and "waiting" or "too far"
+end
+
+mod:command("bloodstains_clear", mod:localize("command_clear"), function()
+    if not world then
+        return
+    end
+
+    for i = #stains, 1, -1 do
+        remove_stain(i)
+    end
+
+    near_stains = {}
+    store.write(stains)
+end)
+
+mod:command("bloodstains_save", mod:localize("command_save"), function()
+    local stain = world and memory.save()
+
+    if stain then
+        add_stain(stain)
+    else
+        mod:echo("nothing recorded")
+    end
+end)
+
+mod:command("bloodstains_list", mod:localize("command_list"), function()
+    local sorted = {}
+
+    for i, stain in ipairs(stains) do
+        sorted[i] = stain
+    end
+
+    table.sort(sorted, function(a, b)
+        return (a.distance or 0) < (b.distance or 0)
+    end)
+
+    for _, stain in ipairs(sorted) do
+        local class = stain.look:match('"archetype":"([^"]+)"')
+
+        mod:echo("%.0f m, %s, %s, %s", stain.distance or 0, class, stain.killer and stain.killer.breed or "no killer", state_of(stain))
+    end
+
+    if #sorted == 0 then
+        mod:echo("no ghosts")
+    end
+end)
