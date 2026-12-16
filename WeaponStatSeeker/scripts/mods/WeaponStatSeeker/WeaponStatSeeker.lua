@@ -1,254 +1,275 @@
 local mod = get_mod("WeaponStatSeeker")
 
+local MasterItems = mod:original_require("scripts/backend/master_items")
+local WeaponStats = mod:original_require("scripts/utilities/weapon_stats")
+local ItemUtils = mod:original_require("scripts/utilities/items")
+local WeaponTemplates = mod:original_require("scripts/settings/equipment/weapon_templates/weapon_templates")
+local WeaponPatterns = mod:original_require("scripts/settings/ui/ui_weapon_pattern_settings")
+
+local STAT_MIN = 0
+local STAT_MAX = math.floor(ItemUtils.get_max_weapon_preview() * 100 + 0.5)
+local STAT_DEFAULT = 60
+local MAX_EXPERTISE = ItemUtils.max_expertise_level()
+
+local CURSOR_ID = "WeaponStatSeeker"
+local WINDOW_WIDTH = 900
+local WINDOW_HEIGHT = 640
+
+local COLOR_HINT = { 150, 150, 150, 255 }
+local COLOR_PRICE = { 200, 180, 100, 255 }
+local COLOR_WARNING = { 255, 180, 80, 255 }
+local COLOR_NO_STATS = { 255, 160, 80, 255 }
+local COLOR_DANGER = { 255, 110, 90, 255 }
+local COLOR_ERROR = { 255, 100, 100, 255 }
+local COLOR_ERROR_COUNT = { 220, 120, 120, 255 }
+local COLOR_BEST = { 100, 210, 120, 255 }
+local COLOR_MATCH = { 100, 255, 120, 255 }
+
+local ui = {
+	is_open = false,
+	pushed_cursor = false,
+	place_window = false,
+	screen = "loading",
+	error_text = "",
+	tabs = {},
+	active_tab = 1,
+	selected = nil,
+	brunt_request_id = 0,
+}
+
+local options = {
+	buy_amount = 20,
+	minimum_or_better = true,
+	check_maximum_stats = true,
+	auto_scrap = false,
+}
+
+local criteria = {}
+
+local search = {
+	running = false,
+}
+
+local stat_labels = {}
+local stat_names_by_pattern = {}
+
 local function loc(key, ...)
 	return mod:localize(key, ...)
 end
 
-local MasterItems     = mod:original_require("scripts/backend/master_items")
-local WeaponStats     = mod:original_require("scripts/utilities/weapon_stats")
-local ItemUtils       = mod:original_require("scripts/utilities/items")
-local WeaponTemplates = mod:original_require("scripts/settings/equipment/weapon_templates/weapon_templates")
-local WeaponPatterns  = mod:original_require("scripts/settings/ui/ui_weapon_pattern_settings")
-
--- Weapon modifier values
-local STAT_SLIDER_MIN    = 0
-local STAT_DEFAULT       = 60
-local STAT_MAX           = math.floor((ItemUtils.get_max_weapon_preview and ItemUtils.get_max_weapon_preview() or 0.8) * 100 + 0.5)
-local MAX_EXPERTISE      = ItemUtils.max_expertise_level()
-local DEFAULT_BUY_AMOUNT = 20
-
-local WIN_W = 900
-local WIN_H = 640
-
--- Runtime
-mod._is_open       = false
-mod._pushed_cursor = false
-mod._screen        = "loading"
-mod._tabs          = {}
-mod._active_tab    = 1
-mod._selected      = nil
-mod._buy_amount    = DEFAULT_BUY_AMOUNT
-mod._minimum_or_better = true
-mod._check_maximum_stats = true
-mod._running       = false
-mod._stop_requested = false
-mod._close_after_stop = false
-mod._auto_scrap    = false
-
-mod._stat_names      = {}
-mod._stat_labels     = {}
-mod._stat_thresholds = {}
-mod._stat_name_cache = {}
-mod._localized_stats = {}
-
-mod._proc_total        = 0
-mod._proc_done         = 0
-mod._proc_scrapped     = 0
-mod._proc_scrap_failed = 0
-mod._proc_errors       = {}
-mod._proc_best         = nil
-mod._proc_match        = nil
-mod._proc_status       = ""
-mod._proc_cur_text     = ""
-mod._done_header       = ""
-mod._done_body         = ""
-mod._store_request_id  = 0
-
-local function format_integer(value)
-	return tostring(math.max(math.floor(tonumber(value) or 0), 0))
+local function error_to_string(err)
+	return type(err) == "table" and table.tostring(err) or tostring(err)
 end
 
-local function safe_tostring(value)
-	if type(value) == "table" and table.tostring then
-		return table.tostring(value)
-	end
+local function get_service(name)
+	local data_service = Managers.data_service
 
-	return tostring(value)
+	return data_service and data_service[name]
 end
 
-local function loc_stat(display_name)
-	local cached = mod._localized_stats[display_name]
+local function start_request(service, method, ...)
+	local ok, promise = pcall(service[method], service, ...)
 
-	if cached then
-		return cached
+	return ok and promise or nil
+end
+
+-- Stats
+
+local function stat_label(display_name)
+	local label = stat_labels[display_name]
+
+	if label then
+		return label
 	end
 
 	local ok, text = pcall(Localize, display_name)
 
 	if not ok or not text or text == "" or text == display_name then
-		text = tostring(display_name)
+		text = display_name
 			:gsub("^loc_stats_display_", "")
 			:gsub("_stat$", "")
 			:gsub("_", " ")
 			:gsub("^%l", string.upper)
 	end
 
-	mod._localized_stats[display_name] = text
+	stat_labels[display_name] = text
 
 	return text
 end
 
-local function add_unique_stat(out, seen, stat)
-	local display_name = stat and stat.display_name
-
-	if display_name and not seen[display_name] then
-		seen[display_name] = true
-		out[#out + 1] = display_name
-	end
-end
-
-local function get_stat_names_for_item(item)
-	if not item then
-		return {}
-	end
-
-	local pattern = item.parent_pattern or item.name
-	local cached = pattern and mod._stat_name_cache[pattern]
-
-	if cached then
-		return table.clone(cached)
-	end
-
-	local out = {}
+local function unique_display_names(stats)
+	local names = {}
 	local seen = {}
-	local pattern_settings = pattern and WeaponPatterns[pattern]
-	local marks = pattern_settings and pattern_settings.marks
 
-	if marks then
-		for i = 1, #marks do
-			local mark = marks[i]
-			local template = mark.name and WeaponTemplates[mark.name]
-			local base_stats = template and template.base_stats
+	for _, stat in pairs(stats) do
+		local name = stat.display_name
 
-			if base_stats then
-				for _, stat in pairs(base_stats) do
-					add_unique_stat(out, seen, stat)
-				end
+		if name and not seen[name] then
+			seen[name] = true
+			names[#names + 1] = name
+		end
+	end
 
-				if #out > 0 then
-					break
-				end
+	return names
+end
+
+local function find_stat_names(item, pattern)
+	local pattern_settings = WeaponPatterns[pattern]
+	local marks = pattern_settings and pattern_settings.marks or {}
+
+	for i = 1, #marks do
+		local template = WeaponTemplates[marks[i].name]
+		local names = unique_display_names(template and template.base_stats or {})
+
+		if #names > 0 then
+			return names
+		end
+	end
+
+	for template_name, template in pairs(WeaponTemplates) do
+		if template.base_stats and string.find(template_name, pattern, 1, true) then
+			local names = unique_display_names(template.base_stats)
+
+			if #names > 0 then
+				return names
 			end
 		end
 	end
 
-	-- Fallback
-	if #out == 0 and pattern then
-		for template_name, template in pairs(WeaponTemplates) do
-			if string.find(template_name, pattern, 1, true) and template.base_stats then
-				for _, stat in pairs(template.base_stats) do
-					add_unique_stat(out, seen, stat)
-				end
-
-				if #out > 0 then
-					break
-				end
-			end
-		end
-	end
-
-	if #out == 0 then
-		local ok = pcall(function()
-			local weapon_stats = WeaponStats:new(item)
-			local comparing_stats = weapon_stats:get_comparing_stats()
-
-			for i = 1, #comparing_stats do
-				add_unique_stat(out, seen, comparing_stats[i])
-			end
-		end)
-
-		if not ok then
-			out = {}
-		end
-	end
-
-	table.sort(out, function(a, b)
-		return loc_stat(a) < loc_stat(b)
+	local ok, names = pcall(function()
+		return unique_display_names(WeaponStats:new(item):get_comparing_stats())
 	end)
 
-	if pattern and #out > 0 then
-		mod._stat_name_cache[pattern] = table.clone(out)
-	end
-
-	return out
+	return ok and names or {}
 end
 
-local function validate_evaluated_stats(result)
-	if (table.is_empty and table.is_empty(result)) or next(result) == nil then
-		return nil, loc("error_weapon_stats_empty")
+local function get_stat_names(item)
+	local pattern = item.parent_pattern or item.name
+	local names = stat_names_by_pattern[pattern]
+
+	if names then
+		return names
 	end
 
-	for i = 1, #mod._stat_names do
-		local display_name = mod._stat_names[i]
+	names = find_stat_names(item, pattern)
 
-		if result[display_name] == nil then
-			return nil, loc("error_missing_modifier_stat", tostring(display_name))
-		end
-	end
-
-	return result
-end
-
-local function get_actual_stats(item)
-	local result = {}
-	local ok, err = pcall(function()
-		local weapon_stats = WeaponStats:new(item)
-		local comparing_stats = weapon_stats:get_comparing_stats()
-
-		for i = 1, #comparing_stats do
-			local data = comparing_stats[i]
-			local display_name = data and data.display_name
-			local value = data and (data.current ~= nil and data.current or data.fraction)
-
-			if display_name and value ~= nil then
-				result[display_name] = math.floor(value * 100 + 0.5)
-			end
-		end
+	table.sort(names, function(a, b)
+		return stat_label(a) < stat_label(b)
 	end)
 
-	if not ok then
-		return nil, safe_tostring(err)
+	if #names > 0 then
+		stat_names_by_pattern[pattern] = names
 	end
 
-	return validate_evaluated_stats(result)
+	return names
 end
 
-local function get_max_stats(item)
-	local result = {}
-	local ok, err = pcall(function()
-		local weapon_stats = WeaponStats:new(item)
-		local comparing_stats = weapon_stats:get_comparing_stats()
+local function read_stats(item)
+	local comparing_stats = WeaponStats:new(item):get_comparing_stats()
+	local values = {}
+
+	if options.check_maximum_stats then
 		local max_stats = ItemUtils.preview_stats_change(item, MAX_EXPERTISE, comparing_stats)
 
-		for key, data in pairs(max_stats or {}) do
-			local display_name
-
-			if type(key) == "string" then
-				display_name = key
-			elseif data then
-				display_name = data.display_name
-			end
-
-			if display_name and data and data.value ~= nil then
-				result[display_name] = math.floor(data.value + 0.5)
-			end
+		for display_name, stat in pairs(max_stats) do
+			values[display_name] = stat.value
 		end
-	end)
+	else
+		for i = 1, #comparing_stats do
+			local stat = comparing_stats[i]
+
+			values[stat.display_name] = math.floor(stat.fraction * 100 + 0.5)
+		end
+	end
+
+	return values
+end
+
+local function evaluate_stats(item)
+	local ok, values = pcall(read_stats, item)
 
 	if not ok then
-		return nil, safe_tostring(err)
+		return nil, error_to_string(values)
 	end
 
-	return validate_evaluated_stats(result)
-end
-
-local function get_evaluation_stats(item)
-	if mod._check_maximum_stats then
-		return get_max_stats(item)
+	if not next(values) then
+		return nil, loc("error_stats_empty")
 	end
 
-	return get_actual_stats(item)
+	for i = 1, #criteria do
+		local name = criteria[i].name
+
+		if not values[name] then
+			return nil, loc("error_stat_missing", name)
+		end
+	end
+
+	return values
 end
+
+local function meets_target(value, target)
+	return value == target or options.minimum_or_better and value > target
+end
+
+local function rate_stats(values, idx)
+	local passed = 0
+	local deficit = 0
+	local total = 0
+
+	for i = 1, #criteria do
+		local criterion = criteria[i]
+		local value = values[criterion.name]
+
+		total = total + value
+
+		if meets_target(value, criterion.target) then
+			passed = passed + 1
+		else
+			deficit = deficit + math.abs(criterion.target - value)
+		end
+	end
+
+	return {
+		idx = idx,
+		values = values,
+		passed = passed,
+		deficit = deficit,
+		total = total,
+	}
+end
+
+local function is_better_roll(roll, best)
+	if not best then
+		return true
+	end
+
+	if roll.passed ~= best.passed then
+		return roll.passed > best.passed
+	end
+
+	if roll.deficit ~= best.deficit then
+		return roll.deficit < best.deficit
+	end
+
+	return roll.total > best.total
+end
+
+local function format_stats(values)
+	local lines = {}
+	local missed_key = options.minimum_or_better and "stat_suffix_need" or "stat_suffix_target"
+
+	for i = 1, #criteria do
+		local criterion = criteria[i]
+		local value = values[criterion.name]
+		local suffix = meets_target(value, criterion.target) and loc("stat_suffix_ok") or loc(missed_key, criterion.target)
+
+		lines[i] = loc("stat_row", criterion.label, value, suffix)
+	end
+
+	return table.concat(lines, "\n")
+end
+
+-- Brunt
 
 local function item_display_name(item, fallback)
 	local ok, name = pcall(ItemUtils.weapon_card_display_name, item)
@@ -257,582 +278,431 @@ local function item_display_name(item, fallback)
 		return name
 	end
 
-	local display_name = item and item.display_name
+	if item.display_name then
+		ok, name = pcall(Localize, item.display_name)
 
-	if display_name then
-		local loc_ok, localized = pcall(Localize, display_name)
-
-		if loc_ok and localized and localized ~= "" then
-			return localized
+		if ok and name and name ~= "" then
+			return name
 		end
 	end
 
-	return fallback or loc("generic_unknown_weapon")
+	return fallback
 end
 
 local function offer_price(offer)
-	local price = offer and offer.price
-	local amount = price and price.amount
+	local amount = offer.price and offer.price.amount
 
-	if not amount then
-		return 0
-	end
-
-	return tonumber(amount.discounted_price or amount.amount) or 0
+	return amount and tonumber(amount.discounted_price or amount.amount) or 0
 end
 
-local function load_store()
-	mod._screen = "loading"
-	mod._tabs = {}
-	mod._selected = nil
-	mod._store_request_id = mod._store_request_id + 1
+local function offer_item_id(offer)
+	local description = offer.description
+	local loot_choices = description and description.lootChoices
 
-	local request_id = mod._store_request_id
-	local data_service = Managers.data_service
-	local store_service = data_service and data_service.store
+	return loot_choices and loot_choices[1] or description and description.id
+end
 
-	if not store_service or not store_service.get_credits_goods_store then
-		mod._screen = "error"
-		mod._error_msg = loc("error_store_service_unavailable")
+local function sort_by_display_name(a, b)
+	return string.lower(a.display_name) < string.lower(b.display_name)
+end
+
+local function build_tabs(offers)
+	local all_items = MasterItems.get_cached()
+	local melee = { name = loc("tab_melee"), weapons = {}, seen = {} }
+	local ranged = { name = loc("tab_ranged"), weapons = {}, seen = {} }
+	local tabs_by_slot = {
+		slot_primary = melee,
+		slot_secondary = ranged,
+	}
+
+	for i = 1, #offers do
+		local offer = offers[i]
+		local item_id = offer_item_id(offer)
+		local item = item_id and item_id ~= "random-item" and all_items[item_id]
+		local slot = item and item.slots and item.slots[1]
+		local tab = slot and tabs_by_slot[slot]
+
+		if tab then
+			local pattern = item.parent_pattern or item_id
+
+			if not tab.seen[pattern] then
+				tab.seen[pattern] = true
+				tab.weapons[#tab.weapons + 1] = {
+					item = item,
+					offer = offer,
+					price = offer_price(offer),
+					display_name = item_display_name(item, item_id),
+				}
+			end
+		end
+	end
+
+	local tabs = {}
+
+	for _, tab in ipairs({ melee, ranged }) do
+		if #tab.weapons > 0 then
+			table.sort(tab.weapons, sort_by_display_name)
+
+			tabs[#tabs + 1] = tab
+		end
+	end
+
+	return tabs
+end
+
+local function show_error(text)
+	ui.screen = "error"
+	ui.error_text = text
+end
+
+local function load_brunt()
+	ui.screen = "loading"
+	ui.tabs = {}
+	ui.selected = nil
+	ui.brunt_request_id = ui.brunt_request_id + 1
+
+	local request_id = ui.brunt_request_id
+	local store_service = get_service("store")
+
+	if not store_service then
+		show_error(loc("error_brunt_not_loaded"))
+
 		return
 	end
 
-	local ok, promise = pcall(store_service.get_credits_goods_store, store_service, true)
+	local promise = start_request(store_service, "get_credits_goods_store", true)
 
-	if not ok or not promise or not promise.next then
-		mod._screen = "error"
-		mod._error_msg = loc("error_credits_store_unavailable")
+	if not promise then
+		show_error(loc("error_brunt_not_loaded"))
+
 		return
+	end
+
+	local function is_outdated()
+		return not ui.is_open or request_id ~= ui.brunt_request_id
 	end
 
 	promise:next(function(data)
-		if not mod._is_open or request_id ~= mod._store_request_id then
+		if is_outdated() then
 			return
 		end
 
-		local ok, err = pcall(function()
-			local offers = data and data.offers or {}
-			local melee = { name = loc("tab_melee"), weapons = {} }
-			local ranged = { name = loc("tab_ranged"), weapons = {} }
-			local all_items = MasterItems.get_cached()
-			local seen_melee = {}
-			local seen_ranged = {}
-
-			for i = 1, #offers do
-				local offer = offers[i]
-				local description = offer.description
-				local loot_choices = description and description.lootChoices
-				local item_id = loot_choices and loot_choices[1] or description and description.id
-				local item = item_id and all_items[item_id]
-
-				if item and item_id ~= "random-item" then
-					local slot = item.slots and item.slots[1]
-					local target
-					local seen
-
-					if slot == "slot_primary" then
-						target = melee
-						seen = seen_melee
-					elseif slot == "slot_secondary" then
-						target = ranged
-						seen = seen_ranged
-					end
-
-					if target then
-						local key = item.parent_pattern or item_id
-
-						if not seen[key] then
-							seen[key] = true
-							target.weapons[#target.weapons + 1] = {
-								item = item,
-								item_id = item_id,
-								offer = offer,
-								price = offer_price(offer),
-								display_name = item_display_name(item, item_id),
-							}
-						end
-					end
-				end
-			end
-
-			local sort_by_name = function(a, b)
-				return string.lower(a.display_name or "") < string.lower(b.display_name or "")
-			end
-
-			table.sort(melee.weapons, sort_by_name)
-			table.sort(ranged.weapons, sort_by_name)
-
-			if #melee.weapons > 0 then
-				mod._tabs[#mod._tabs + 1] = melee
-			end
-
-			if #ranged.weapons > 0 then
-				mod._tabs[#mod._tabs + 1] = ranged
-			end
-
-			if #mod._tabs == 0 then
-				mod._screen = "empty"
-			else
-				mod._screen = "select"
-				mod._active_tab = math.clamp(mod._active_tab, 1, #mod._tabs)
-			end
-		end)
+		local ok, tabs = pcall(build_tabs, data and data.offers or {})
 
 		if not ok then
-			mod._screen = "error"
-			mod._error_msg = loc("error_processing_store_data", safe_tostring(err))
+			show_error(loc("error_brunt_data", error_to_string(tabs)))
+		elseif #tabs == 0 then
+			ui.screen = "empty"
+		else
+			ui.tabs = tabs
+			ui.active_tab = math.clamp(ui.active_tab, 1, #tabs)
+			ui.screen = "select"
 		end
 	end):catch(function(err)
-		if not mod._is_open or request_id ~= mod._store_request_id then
-			return
+		if not is_outdated() then
+			show_error(loc("error_brunt_load", error_to_string(err)))
 		end
-
-		mod._screen = "error"
-		mod._error_msg = loc("error_store_unavailable_hub", safe_tostring(err))
 	end)
 end
 
-local function configure_selected_weapon()
-	local selected = mod._selected
+-- Search
 
-	if not selected or not selected.item then
-		return false
-	end
-
-	mod._stat_names = get_stat_names_for_item(selected.item)
-	mod._stat_labels = {}
-	mod._stat_thresholds = {}
-
-	for i = 1, #mod._stat_names do
-		mod._stat_labels[i] = loc_stat(mod._stat_names[i])
-		mod._stat_thresholds[i] = STAT_DEFAULT
-	end
-
-	mod._minimum_or_better = true
-	mod._screen = "configure"
-
-	return true
-end
-
-local function criteria_summary(max_stats)
-	local passed = 0
-	local active = #mod._stat_names
-	local deficit = 0
-	local total_value = 0
-
-	for i = 1, #mod._stat_names do
-		local display_name = mod._stat_names[i]
-		local value = max_stats[display_name]
-		local target = mod._stat_thresholds[i] or STAT_DEFAULT
-
-		total_value = total_value + value
-
-		if mod._minimum_or_better then
-			if value >= target then
-				passed = passed + 1
-			else
-				deficit = deficit + target - value
-			end
-		elseif value == target then
-			passed = passed + 1
-		else
-			deficit = deficit + math.abs(target - value)
-		end
-	end
-
-	return active > 0 and passed == active, passed, active, deficit, total_value
-end
-
-local function is_better_candidate(candidate, current_best)
-	if not current_best then
-		return true
-	end
-
-	if candidate.passed ~= current_best.passed then
-		return candidate.passed > current_best.passed
-	end
-
-	if candidate.deficit ~= current_best.deficit then
-		return candidate.deficit < current_best.deficit
-	end
-
-	return candidate.total_value > current_best.total_value
-end
-
-local function fmt_stats(max_stats, show_criteria)
-	local lines = {}
-
-	for i = 1, #mod._stat_names do
-		local display_name = mod._stat_names[i]
-		local value = max_stats[display_name]
-		local suffix = ""
-
-		if show_criteria then
-			local target = mod._stat_thresholds[i] or STAT_DEFAULT
-
-			if mod._minimum_or_better then
-				suffix = value >= target and loc("stat_suffix_ok") or loc("stat_suffix_need", target)
-			else
-				suffix = value == target and loc("stat_suffix_ok") or loc("stat_suffix_target", target)
-			end
-		end
-
-		lines[#lines + 1] = loc("stat_row", mod._stat_labels[i] or loc_stat(display_name), value, suffix)
-	end
-
-	return table.concat(lines, "\n")
-end
-
+local buy_weapon
 local close_ui
 
-local function finish_search(reason)
-	mod._running = false
-	mod._stop_requested = false
-	mod._screen = "done"
+local function add_error(key, ...)
+	search.errors[#search.errors + 1] = loc(key, ...)
+end
 
-	local kept = math.max(mod._proc_done - mod._proc_scrapped, 0)
-	local body = loc(
-		"result_summary",
-		mod._proc_done,
-		mod._proc_scrapped,
-		kept,
-		#mod._proc_errors
-	)
+local function result_text()
+	local parts = {
+		loc("result_summary", search.purchased, search.scrapped, math.max(search.purchased - search.scrapped, 0), #search.errors),
+	}
 
-	if mod._proc_match then
-		body = body .. loc("result_matched_header") .. fmt_stats(mod._proc_match, true)
-		body = body .. loc("result_match_kept")
-	elseif mod._proc_best then
-		body = body .. loc(
-			"result_best_non_matching",
-			mod._proc_best.idx,
-			mod._proc_best.passed,
-			mod._proc_best.active
-		) .. fmt_stats(mod._proc_best.stats, true)
+	local function add(text)
+		parts[#parts + 1] = text
+	end
 
-		if mod._auto_scrap then
-			body = body .. loc("result_auto_scrap_note")
-		else
-			body = body .. loc("result_kept_note")
-		end
+	local best = search.best
+
+	if search.match then
+		add(loc("result_matched_header"))
+		add(format_stats(search.match))
+	elseif best then
+		add(loc("result_best_non_matching", best.idx, best.passed, #criteria))
+		add(format_stats(best.values))
 	else
-		body = body .. loc("result_no_evaluation")
+		add(loc("result_no_evaluation"))
 	end
 
-	if mod._proc_scrap_failed > 0 then
-		body = body .. loc("result_scrap_failed_kept", mod._proc_scrap_failed)
+	if #search.errors > 0 then
+		add(loc("result_errors_header"))
+		add(table.concat(search.errors, "\n"))
 	end
 
-	if #mod._proc_errors > 0 then
-		body = body .. loc("result_errors_header") .. table.concat(mod._proc_errors, "\n")
-	end
+	return table.concat(parts)
+end
 
-	mod._done_header = reason
-	mod._done_body = body
+local function finish_search(reason)
+	search.running = false
+	search.result_header = reason
+	search.result_body = result_text()
+	ui.screen = "done"
 
-	if mod._close_after_stop and close_ui then
-		mod._close_after_stop = false
+	if search.close_when_stopped then
 		close_ui()
 	end
 end
 
-local buy_weapon
+local function fail_search(error_key, ...)
+	add_error(error_key, ...)
+	finish_search(loc("reason_failed"))
+end
 
 local function continue_search(idx)
-	if not mod._running then
-		return
-	end
-
-	if mod._stop_requested then
-		finish_search(loc("reason_stopped_by_user"))
-	else
+	if search.running then
 		buy_weapon(idx + 1)
 	end
 end
 
 local function scrap_weapon(gear_id, idx)
-	local gear_service = Managers.data_service and Managers.data_service.gear
+	local gear_service = get_service("gear")
 
-	if not gear_service or not gear_service.delete_gear then
-		mod._proc_scrap_failed = mod._proc_scrap_failed + 1
-		mod._proc_errors[#mod._proc_errors + 1] = loc("error_gear_deletion_unavailable", idx)
-		finish_search(loc("reason_auto_scrap_unavailable"))
+	if not gear_service then
+		fail_search("error_scrap_not_started", idx)
+
 		return
 	end
 
-	mod._proc_status = loc("status_scrapping_purchase", idx)
+	search.status = loc("status_scrapping_purchase", idx)
 
-	local ok, promise = pcall(gear_service.delete_gear, gear_service, gear_id)
+	local promise = start_request(gear_service, "delete_gear", gear_id)
 
-	if not ok or not promise or not promise.next then
-		mod._proc_scrap_failed = mod._proc_scrap_failed + 1
-		mod._proc_errors[#mod._proc_errors + 1] = loc("error_scrap_request_not_started", idx)
-		finish_search(loc("reason_auto_scrap_not_started"))
+	if not promise then
+		fail_search("error_scrap_not_started", idx)
+
 		return
 	end
 
 	promise:next(function()
-		mod._proc_scrapped = mod._proc_scrapped + 1
+		search.scrapped = search.scrapped + 1
 		pcall(ItemUtils.unmark_item_id_as_new, gear_id)
 		continue_search(idx)
 	end):catch(function(err)
-		mod._proc_scrap_failed = mod._proc_scrap_failed + 1
-		mod._proc_errors[#mod._proc_errors + 1] = loc("error_scrap_failed", idx, safe_tostring(err))
-		finish_search(loc("reason_non_matching_scrap_failed"))
+		fail_search("error_scrap_failed", idx, error_to_string(err))
 	end)
 end
 
 local function evaluate_weapon(item, gear_id, idx)
-	if not mod._running then
+	local values, stats_error = evaluate_stats(item)
+
+	if not values then
+		fail_search("error_stats_failed", idx, stats_error)
+
 		return
 	end
 
-	local evaluated_stats, stats_error = get_evaluation_stats(item)
+	search.last_roll_text = loc("status_purchase_stats", idx, format_stats(values))
 
-	if not evaluated_stats then
-		mod._proc_errors[#mod._proc_errors + 1] = loc("error_stat_evaluation_failed", idx, stats_error)
-		finish_search(loc("reason_stat_evaluation_failed"))
-		return
+	local roll = rate_stats(values, idx)
+
+	if is_better_roll(roll, search.best) then
+		search.best = roll
 	end
 
-	mod._proc_cur_text = loc("status_purchase_stats", idx, fmt_stats(evaluated_stats, true))
+	if roll.passed == #criteria then
+		local ok, err = pcall(ItemUtils.set_item_id_as_favorite, gear_id, true)
 
-	local matched, passed, active, deficit, total_value = criteria_summary(evaluated_stats)
-	local candidate = {
-		stats = evaluated_stats,
-		idx = idx,
-		passed = passed,
-		active = active,
-		deficit = deficit,
-		total_value = total_value,
-	}
-
-	if is_better_candidate(candidate, mod._proc_best) then
-		mod._proc_best = candidate
-	end
-
-	if matched then
-		local favorite_ok, favorite_error = pcall(ItemUtils.set_item_id_as_favorite, gear_id, true)
-
-		if not favorite_ok then
-			mod._proc_errors[#mod._proc_errors + 1] = loc("error_favorite_failed", idx, safe_tostring(favorite_error))
+		if not ok then
+			add_error("error_favorite_failed", idx, error_to_string(err))
 		end
 
-		mod._proc_match = evaluated_stats
+		search.match = values
 		finish_search(loc("reason_match", idx))
-	elseif mod._auto_scrap then
+	elseif options.auto_scrap then
 		scrap_weapon(gear_id, idx)
 	else
 		continue_search(idx)
 	end
 end
 
-local function find_item_in_inventory(gear_id, idx)
-	local player_manager = Managers.player
-	local player = player_manager and player_manager:local_player(1)
-	local data_service = Managers.data_service
-	local gear_service = data_service and data_service.gear
+local function evaluate_from_inventory(gear_id, idx)
+	local player = Managers.player and Managers.player:local_player(1)
 
 	if not player then
-		mod._proc_errors[#mod._proc_errors + 1] = loc("error_no_local_player", idx)
-		finish_search(loc("reason_local_character_unavailable"))
+		fail_search("error_no_player", idx)
+
 		return
 	end
 
-	if not gear_service or not gear_service.fetch_inventory then
-		mod._proc_errors[#mod._proc_errors + 1] = loc("error_inventory_service_unavailable", idx)
-		finish_search(loc("reason_inventory_fallback_unavailable"))
+	local gear_service = get_service("gear")
+
+	if not gear_service then
+		fail_search("error_inventory_not_loaded", idx)
+
 		return
 	end
 
-	local ok, promise = pcall(gear_service.fetch_inventory, gear_service, player:character_id())
+	local promise = start_request(gear_service, "fetch_inventory", player:character_id())
 
-	if not ok or not promise or not promise.next then
-		mod._proc_errors[#mod._proc_errors + 1] = loc("error_inventory_request_not_started", idx)
-		finish_search(loc("reason_inventory_fallback_not_started"))
+	if not promise then
+		fail_search("error_inventory_not_loaded", idx)
+
 		return
 	end
 
 	promise:next(function(items)
-		if not mod._running then
+		if not search.running then
 			return
 		end
 
-		local item = items and (items[gear_id] or nil)
-
-		if not item and items then
-			for _, candidate in pairs(items) do
-				if candidate.gear_id == gear_id then
-					item = candidate
-					break
-				end
-			end
-		end
+		local item = items and items[gear_id]
 
 		if item then
 			evaluate_weapon(item, gear_id, idx)
 		else
-			mod._proc_errors[#mod._proc_errors + 1] = loc("error_purchased_item_not_found", idx)
-			finish_search(loc("reason_purchased_weapon_not_found"))
+			fail_search("error_item_not_found", idx)
 		end
 	end):catch(function(err)
-		if not mod._running then
-			return
+		if search.running then
+			fail_search("error_inventory_failed", idx, error_to_string(err))
 		end
-
-		mod._proc_errors[#mod._proc_errors + 1] = loc("error_inventory_fallback_failed", idx, safe_tostring(err))
-		finish_search(loc("reason_inventory_refresh_failed"))
 	end)
 end
 
-local function item_from_purchase_result(result)
-	if not result then
-		return nil, nil
-	end
-
-	local item_data = result.items and result.items[1] or result.item
-	local gear_id = item_data and (item_data.uuid or item_data.gear_id or item_data.gearId) or result.gear_id
-
-	if item_data and item_data.gear_id and item_data.gear then
-		return item_data, gear_id or item_data.gear_id
-	end
-
-	if item_data and gear_id then
-		local ok, item = pcall(MasterItems.get_item_instance, item_data, gear_id)
-
-		if ok and item then
-			return item, gear_id
-		end
-	end
-
-	return nil, gear_id
-end
-
 buy_weapon = function(idx)
-	if not mod._running then
-		return
-	end
-
-	if mod._stop_requested then
+	if search.stop_requested then
 		finish_search(loc("reason_stopped_by_user"))
+
 		return
 	end
 
-	if idx > mod._proc_total then
+	if idx > search.total then
 		finish_search(loc("reason_buy_amount_complete"))
+
 		return
 	end
 
-	local offer = mod._selected and mod._selected.offer
-	local data_service = Managers.data_service
-	local store_service = data_service and data_service.store
+	local store_service = get_service("store")
 
-	if not offer then
-		finish_search(loc("reason_offer_unavailable"))
+	if not store_service then
+		fail_search("error_purchase_not_started", idx)
+
 		return
 	end
 
-	if not store_service or not store_service.purchase_item then
-		finish_search(loc("reason_purchase_service_unavailable"))
-		return
-	end
+	search.status = loc("status_purchasing_weapon", idx, search.total, search.scrapped, #search.errors)
 
-	mod._proc_status = loc(
-		"status_purchasing_weapon",
-		idx,
-		mod._proc_total,
-		mod._proc_scrapped,
-		#mod._proc_errors
-	)
+	local promise = start_request(store_service, "purchase_item", ui.selected.offer)
 
-	local ok, promise = pcall(store_service.purchase_item, store_service, offer)
+	if not promise then
+		fail_search("error_purchase_not_started", idx)
 
-	if not ok or not promise or not promise.next then
-		mod._proc_errors[#mod._proc_errors + 1] = loc("error_purchase_request_not_started", idx)
-		finish_search(loc("reason_purchase_not_started"))
 		return
 	end
 
 	promise:next(function(result)
-		if not mod._running then
+		if not search.running then
 			return
 		end
 
-		mod._proc_done = mod._proc_done + 1
+		search.purchased = search.purchased + 1
 
-		local item, gear_id = item_from_purchase_result(result)
+		local gear = result and result.items and result.items[1]
+		local gear_id = gear and gear.uuid
 
-		if item and gear_id then
+		if not gear_id then
+			fail_search("error_purchase_no_item", idx)
+
+			return
+		end
+
+		local ok, item = pcall(MasterItems.get_item_instance, gear, gear_id)
+
+		if ok and item then
 			evaluate_weapon(item, gear_id, idx)
-		elseif gear_id then
-			-- Compatibility fallback for unexpected backend response shapes.
-			find_item_in_inventory(gear_id, idx)
 		else
-			mod._proc_errors[#mod._proc_errors + 1] = loc("error_purchase_no_gear_id", idx)
-			finish_search(loc("reason_purchase_response_incomplete"))
+			evaluate_from_inventory(gear_id, idx)
 		end
 	end):catch(function(err)
-		if not mod._running then
-			return
+		if search.running then
+			fail_search("error_purchase_failed", idx, error_to_string(err))
 		end
-
-		mod._proc_errors[#mod._proc_errors + 1] = loc("error_purchase_failed", idx, safe_tostring(err))
-		finish_search(loc("reason_purchase_failed"))
 	end)
 end
 
 local function start_search()
-	if #mod._stat_names == 0 then
-		return
-	end
+	search = {
+		running = true,
+		stop_requested = false,
+		close_when_stopped = false,
+		total = options.buy_amount,
+		purchased = 0,
+		scrapped = 0,
+		errors = {},
+		best = nil,
+		match = nil,
+		status = "",
+		last_roll_text = "",
+		result_header = "",
+		result_body = "",
+	}
+	ui.screen = "processing"
 
-	mod._screen = "processing"
-	mod._running = true
-	mod._stop_requested = false
-	mod._close_after_stop = false
-	mod._proc_total = math.max(math.floor(tonumber(mod._buy_amount) or DEFAULT_BUY_AMOUNT), 1)
-	mod._proc_done = 0
-	mod._proc_scrapped = 0
-	mod._proc_scrap_failed = 0
-	mod._proc_errors = {}
-	mod._proc_best = nil
-	mod._proc_match = nil
-	mod._proc_status = ""
-	mod._proc_cur_text = ""
 	buy_weapon(1)
 end
 
+local function request_stop()
+	search.stop_requested = true
+	search.status = loc("status_stopping_after_operation")
+end
+
+-- Window
+
 close_ui = function()
-	mod._store_request_id = mod._store_request_id + 1
-	mod._running = false
-	mod._stop_requested = false
-	mod._close_after_stop = false
-	mod._is_open = false
+	ui.brunt_request_id = ui.brunt_request_id + 1
+	ui.is_open = false
+	search.running = false
 
-	-- The DMF checkbox is an action-style launcher. Reset it when the window
-	-- closes so checking it again can reopen the UI without extra clicks.
-	if mod.get and mod.set and mod:get("wss_open_ui_checkbox") then
-		mod:set("wss_open_ui_checkbox", false)
+	if ui.pushed_cursor then
+		ui.pushed_cursor = false
+
+		if Managers.input then
+			pcall(Managers.input.pop_cursor, Managers.input, CURSOR_ID)
+		end
 	end
 
-	if mod._pushed_cursor and Managers.input then
-		pcall(Managers.input.pop_cursor, Managers.input, "WeaponStatSeeker")
-		mod._pushed_cursor = false
-	end
-
-	if rawget(_G, "Imgui") and Imgui.close_imgui then
-		pcall(Imgui.close_imgui)
-	end
+	Imgui.close_imgui()
 end
 
 local function request_close()
-	if mod._running then
-		mod._stop_requested = true
-		mod._close_after_stop = true
-		mod._proc_status = loc("status_stopping_after_operation")
+	if search.running then
+		search.close_when_stopped = true
+		request_stop()
 	else
 		close_ui()
 	end
+end
+
+local function configure_selected_weapon()
+	local names = get_stat_names(ui.selected.item)
+
+	criteria = {}
+
+	for i = 1, #names do
+		criteria[i] = {
+			name = names[i],
+			label = stat_label(names[i]),
+			target = STAT_DEFAULT,
+		}
+	end
+
+	options.minimum_or_better = true
+	ui.screen = "configure"
+end
+
+local function colored_text(color, text)
+	Imgui.text_colored(color[1], color[2], color[3], color[4], text)
 end
 
 local function draw_loading()
@@ -842,243 +712,211 @@ end
 
 local function draw_error()
 	Imgui.spacing()
-	Imgui.text_colored(255, 100, 100, 255, mod._error_msg or loc("generic_unknown_error"))
+	colored_text(COLOR_ERROR, ui.error_text)
 	Imgui.spacing()
-	Imgui.text_colored(150, 150, 150, 255, loc("ui_reopen_after_requisitorium"))
+	colored_text(COLOR_HINT, loc("ui_reopen"))
 end
 
 local function draw_empty()
 	Imgui.spacing()
 	Imgui.text(loc("ui_no_purchasable_weapons"))
-	Imgui.spacing()
-	Imgui.text_colored(150, 150, 150, 255, loc("ui_reopen_after_store_change"))
+end
+
+local function draw_tab_bar()
+	if not Imgui.begin_tab_bar("wss_tabs") then
+		return
+	end
+
+	for i = 1, #ui.tabs do
+		if Imgui.begin_tab_item(string.format("%s##wss_tab_%d", ui.tabs[i].name, i)) then
+			if ui.active_tab ~= i then
+				ui.active_tab = i
+				ui.selected = nil
+			end
+
+			Imgui.end_tab_item()
+		end
+	end
+
+	Imgui.end_tab_bar()
 end
 
 local function draw_select()
 	Imgui.text(loc("ui_step_select_weapon_type"))
 	Imgui.separator()
+	draw_tab_bar()
 
-	if Imgui.begin_tab_bar("wss_tabs") then
-		for i = 1, #mod._tabs do
-			local tab = mod._tabs[i]
+	local weapons = ui.tabs[ui.active_tab].weapons
 
-			if Imgui.begin_tab_item(string.format("%s##wss_tab_%d", tab.name, i)) then
-				if mod._active_tab ~= i then
-					mod._active_tab = i
-					mod._selected = nil
-				end
-
-				Imgui.end_tab_item()
-			end
-		end
-
-		Imgui.end_tab_bar()
-	end
-
-	local tab = mod._tabs[mod._active_tab]
-	local weapons = tab and tab.weapons or {}
-
-	Imgui.begin_child_window("wss_weapon_list", 0, WIN_H - 150, true)
+	Imgui.begin_child_window("wss_weapon_list", 0, WINDOW_HEIGHT - 150, true)
 
 	for i = 1, #weapons do
-		local entry = weapons[i]
-		local selected = mod._selected == entry
-		local label = loc("ui_weapon_row", entry.display_name or loc("generic_unknown"), format_integer(entry.price)) .. string.format("##wss_weapon_%d", i)
+		local weapon = weapons[i]
+		local label = string.format("%s##wss_weapon_%d", loc("ui_weapon_row", weapon.display_name, weapon.price), i)
 
-		if Imgui.selectable(label, selected) then
-			mod._selected = entry
+		if Imgui.selectable(label, ui.selected == weapon) then
+			ui.selected = weapon
 		end
 	end
 
 	Imgui.end_child_window()
 	Imgui.spacing()
 
-	if mod._selected then
-		Imgui.text_colored(200, 180, 100, 255, loc("ui_selected_weapon", mod._selected.display_name, format_integer(mod._selected.price)))
+	local selected = ui.selected
 
-		if Imgui.button(loc("ui_next_set_stats"), 160, 28) then
-			configure_selected_weapon()
-		end
+	if not selected then
+		colored_text(COLOR_HINT, loc("ui_select_weapon_to_continue"))
+
+		return
+	end
+
+	colored_text(COLOR_PRICE, loc("ui_selected_weapon", selected.display_name, selected.price))
+
+	if Imgui.button(loc("ui_next_set_stats"), 160, 28) then
+		configure_selected_weapon()
+	end
+end
+
+local function draw_criteria()
+	options.minimum_or_better = Imgui.checkbox(loc("ui_accept_minimums_or_better"), options.minimum_or_better)
+	colored_text(COLOR_HINT, loc(options.minimum_or_better and "ui_minimums_help" or "ui_exact_help"))
+	Imgui.spacing()
+
+	options.check_maximum_stats = Imgui.checkbox(loc("ui_check_maximum_stats"), options.check_maximum_stats)
+	colored_text(COLOR_HINT, loc(options.check_maximum_stats and "ui_check_maximum_stats_help" or "ui_check_actual_stats_help"))
+	Imgui.spacing()
+
+	for i = 1, #criteria do
+		local criterion = criteria[i]
+
+		Imgui.text(string.format("%-22s", criterion.label))
+		Imgui.same_line()
+		Imgui.push_item_width(360)
+
+		local target = Imgui.slider_int(string.format("##wss_threshold_%d", i), criterion.target, STAT_MIN, STAT_MAX)
+
+		Imgui.pop_item_width()
+
+		criterion.target = math.clamp(target or criterion.target, STAT_MIN, STAT_MAX)
+
+		Imgui.same_line()
+		Imgui.text(string.format("%d%%", criterion.target))
+	end
+end
+
+local function draw_purchase_options(price)
+	Imgui.text(loc("ui_buy_amount"))
+	Imgui.push_item_width(130)
+
+	local buy_amount = Imgui.input_int("##wss_buy_amount", options.buy_amount)
+
+	Imgui.pop_item_width()
+
+	options.buy_amount = math.max(buy_amount or options.buy_amount, 1)
+
+	Imgui.same_line()
+	Imgui.text(loc("ui_estimated_spend", options.buy_amount, options.buy_amount * price))
+	Imgui.spacing()
+
+	options.auto_scrap = Imgui.checkbox(loc("ui_auto_scrap"), options.auto_scrap)
+
+	if options.auto_scrap then
+		colored_text(COLOR_DANGER, loc("ui_auto_scrap_warning"))
 	else
-		Imgui.text_colored(150, 150, 150, 255, loc("ui_select_weapon_to_continue"))
+		colored_text(COLOR_HINT, loc("ui_keep_non_matches"))
 	end
 end
 
 local function draw_configure()
-	local entry = mod._selected
-
-	if not entry then
-		mod._screen = "select"
-		return
-	end
+	local selected = ui.selected
+	local has_criteria = #criteria > 0
 
 	Imgui.text(loc("ui_step_set_targets"))
 	Imgui.separator()
-	Imgui.text(entry.display_name or loc("generic_unknown_weapon"))
-	Imgui.text_colored(200, 180, 100, 255, loc("ui_credits_per_purchase", format_integer(entry.price)))
+	Imgui.text(selected.display_name)
+	colored_text(COLOR_PRICE, loc("ui_credits_per_purchase", selected.price))
 	Imgui.spacing()
 
-	if #mod._stat_names == 0 then
-		Imgui.text_colored(255, 160, 80, 255, loc("ui_no_modifier_stats"))
+	if has_criteria then
+		draw_criteria()
 	else
-		local updated_mode = Imgui.checkbox(loc("ui_accept_minimums_or_better"), mod._minimum_or_better)
-
-		if updated_mode ~= mod._minimum_or_better then
-			mod._minimum_or_better = updated_mode
-		end
-
-		if mod._minimum_or_better then
-			Imgui.text_colored(150, 150, 150, 255, loc("ui_minimums_help"))
-		else
-			Imgui.text_colored(150, 150, 150, 255, loc("ui_exact_help"))
-		end
-
-		Imgui.spacing()
-
-		local updated_stat_mode = Imgui.checkbox(loc("ui_check_maximum_stats"), mod._check_maximum_stats)
-
-		if updated_stat_mode ~= mod._check_maximum_stats then
-			mod._check_maximum_stats = updated_stat_mode
-		end
-
-		if mod._check_maximum_stats then
-			Imgui.text_colored(150, 150, 150, 255, loc("ui_check_maximum_stats_help"))
-		else
-			Imgui.text_colored(150, 150, 150, 255, loc("ui_check_actual_stats_help"))
-		end
-
-		Imgui.spacing()
-
-		for i = 1, #mod._stat_names do
-			Imgui.text(string.format("%-22s", mod._stat_labels[i] or loc_stat(mod._stat_names[i])))
-			Imgui.same_line()
-			Imgui.push_item_width(360)
-
-			local value = mod._stat_thresholds[i] or STAT_DEFAULT
-			local updated_value = Imgui.slider_int(string.format("##wss_threshold_%d", i), value, STAT_SLIDER_MIN, STAT_MAX)
-
-			Imgui.pop_item_width()
-
-			if updated_value ~= nil then
-				mod._stat_thresholds[i] = math.clamp(updated_value, STAT_SLIDER_MIN, STAT_MAX)
-			end
-
-			Imgui.same_line()
-			Imgui.text(string.format("%d%%", mod._stat_thresholds[i]))
-		end
+		colored_text(COLOR_NO_STATS, loc("ui_no_modifier_stats"))
 	end
 
 	Imgui.spacing()
 	Imgui.separator()
-	Imgui.text(loc("ui_buy_amount"))
-	Imgui.push_item_width(130)
-
-	local updated_buy_amount = Imgui.input_int("##wss_buy_amount", mod._buy_amount)
-
-	Imgui.pop_item_width()
-
-	if updated_buy_amount ~= nil then
-		mod._buy_amount = math.max(math.floor(tonumber(updated_buy_amount) or DEFAULT_BUY_AMOUNT), 1)
-	end
-
-	Imgui.same_line()
-	Imgui.text(loc("ui_estimated_spend", mod._buy_amount, format_integer(mod._buy_amount * entry.price)))
-	Imgui.text_colored(150, 150, 150, 255, loc("ui_one_at_a_time_help"))
-
-	Imgui.spacing()
-	local updated_auto_scrap = Imgui.checkbox(loc("ui_auto_scrap"), mod._auto_scrap)
-
-	if updated_auto_scrap ~= mod._auto_scrap then
-		mod._auto_scrap = updated_auto_scrap
-	end
-
-	if mod._auto_scrap then
-		Imgui.text_colored(255, 110, 90, 255, loc("ui_auto_scrap_warning"))
-	else
-		Imgui.text_colored(150, 150, 150, 255, loc("ui_keep_non_matches"))
-	end
-
+	draw_purchase_options(selected.price)
 	Imgui.spacing()
 
 	if Imgui.button(loc("ui_back"), 90, 28) then
-		mod._screen = "select"
+		ui.screen = "select"
+
 		return
 	end
 
-	Imgui.same_line()
+	if has_criteria then
+		Imgui.same_line()
 
-	if #mod._stat_names > 0 then
 		if Imgui.button(loc("ui_start"), 120, 28) then
 			start_search()
 		end
-	else
-		Imgui.text_colored(150, 150, 150, 255, loc("ui_no_readable_modifier_stats"))
 	end
 end
 
 local function draw_processing()
 	Imgui.text(loc("ui_step_buying_checking"))
 	Imgui.separator()
-
-	local fraction = mod._proc_total > 0 and mod._proc_done / mod._proc_total or 0
-	Imgui.progress_bar(fraction, WIN_W - 50, 20, loc("ui_progress_purchased", mod._proc_done, mod._proc_total))
+	Imgui.progress_bar(search.purchased / search.total, WINDOW_WIDTH - 50, 20, loc("ui_progress_purchased", search.purchased, search.total))
 	Imgui.spacing()
-	Imgui.text(mod._proc_status or "")
+	Imgui.text(search.status)
 	Imgui.spacing()
 
-	Imgui.begin_child_window("wss_processing_detail", 0, WIN_H - 220, true)
+	Imgui.begin_child_window("wss_processing_detail", 0, WINDOW_HEIGHT - 220, true)
 
-	if mod._proc_cur_text ~= "" then
-		Imgui.text(mod._proc_cur_text)
+	if search.last_roll_text ~= "" then
+		Imgui.text(search.last_roll_text)
 	end
 
-	if mod._proc_best then
+	local best = search.best
+
+	if best then
 		Imgui.spacing()
 		Imgui.separator()
-		Imgui.text_colored(100, 210, 120, 255, loc(
-			"ui_best_so_far",
-			mod._proc_best.idx,
-			mod._proc_best.passed,
-			mod._proc_best.active,
-			mod._proc_best.total_value
-		))
-		Imgui.text(fmt_stats(mod._proc_best.stats, true))
+		colored_text(COLOR_BEST, loc("ui_best_so_far", best.idx, best.passed, #criteria, best.total))
+		Imgui.text(format_stats(best.values))
 	end
 
-	if #mod._proc_errors > 0 then
+	if #search.errors > 0 then
 		Imgui.spacing()
-		Imgui.text_colored(220, 120, 120, 255, loc("ui_errors_recorded", #mod._proc_errors))
+		colored_text(COLOR_ERROR_COUNT, loc("ui_errors_recorded", #search.errors))
 	end
 
 	Imgui.end_child_window()
 	Imgui.spacing()
 
-	if mod._stop_requested then
-		Imgui.text_colored(255, 180, 80, 255, loc("status_stopping_after_operation"))
+	if search.stop_requested then
+		colored_text(COLOR_WARNING, loc("status_stopping_after_operation"))
 	elseif Imgui.button(loc("ui_stop_after_current"), 210, 28) then
-		mod._stop_requested = true
-		mod._proc_status = loc("status_stopping_after_operation")
+		request_stop()
 	end
 end
 
 local function draw_done()
-	local header = mod._done_header or loc("ui_done")
-
-	if mod._proc_match then
-		Imgui.text_colored(100, 255, 120, 255, header)
+	if search.match then
+		colored_text(COLOR_MATCH, search.result_header)
 	else
-		Imgui.text(header)
+		Imgui.text(search.result_header)
 	end
 
 	Imgui.separator()
-	Imgui.begin_child_window("wss_done_body", 0, WIN_H - 150, true)
-	Imgui.text(mod._done_body or "")
+	Imgui.begin_child_window("wss_done_body", 0, WINDOW_HEIGHT - 150, true)
+	Imgui.text(search.result_body)
 	Imgui.end_child_window()
 	Imgui.spacing()
 
 	if Imgui.button(loc("ui_new_search"), 110, 28) then
-		mod._screen = "select"
-		mod._selected = nil
+		ui.screen = "select"
+		ui.selected = nil
 	end
 
 	Imgui.same_line()
@@ -1088,88 +926,73 @@ local function draw_done()
 	end
 end
 
-local first_open = true
+local draw_screen = {
+	loading = draw_loading,
+	error = draw_error,
+	empty = draw_empty,
+	select = draw_select,
+	configure = draw_configure,
+	processing = draw_processing,
+	done = draw_done,
+}
 
 local function draw_window()
-	if first_open then
-		Imgui.set_next_window_size(WIN_W, WIN_H)
+	if ui.place_window then
+		Imgui.set_next_window_size(WINDOW_WIDTH, WINDOW_HEIGHT)
 		Imgui.set_next_window_pos(70, 70)
-		first_open = false
+
+		ui.place_window = false
 	end
 
 	local _, do_close = Imgui.begin_window(loc("mod_name"), "horizontal_scrollbar")
 
 	if do_close then
 		request_close()
-		Imgui.end_window()
-		return
-	end
-
-	local screen = mod._screen
-
-	if screen == "loading" then
-		draw_loading()
-	elseif screen == "error" then
-		draw_error()
-	elseif screen == "empty" then
-		draw_empty()
-	elseif screen == "select" then
-		draw_select()
-	elseif screen == "configure" then
-		draw_configure()
-	elseif screen == "processing" then
-		draw_processing()
-	elseif screen == "done" then
-		draw_done()
+	else
+		draw_screen[ui.screen]()
 	end
 
 	Imgui.end_window()
 end
 
-local function open_ui()
-	if mod._is_open then
+mod.open_ui = function()
+	if ui.is_open then
 		return
 	end
 
-	if not rawget(_G, "Imgui") or not Imgui.open_imgui then
+	if not rawget(_G, "Imgui") then
 		mod:error(loc("error_imgui_unavailable"))
+
 		return
 	end
 
 	if Managers.input and not Managers.input:cursor_active() then
-		Managers.input:push_cursor("WeaponStatSeeker")
-		mod._pushed_cursor = true
+		Managers.input:push_cursor(CURSOR_ID)
+
+		ui.pushed_cursor = true
 	end
 
-	mod._is_open = true
-	first_open = true
+	ui.is_open = true
+	ui.place_window = true
+
 	Imgui.open_imgui()
-	load_store()
-end
-
-mod.open_ui = open_ui
-mod.close_ui = close_ui
-
-mod.on_setting_changed = function(setting_id)
-	if setting_id == "wss_open_ui_checkbox" and mod:get(setting_id) then
-		open_ui()
-	end
+	load_brunt()
 end
 
 mod.on_disabled = function()
-	if mod._is_open then
+	if ui.is_open then
 		request_close()
 	end
 end
 
 mod.on_unload = function()
-	if mod._is_open then
+	if ui.is_open then
 		close_ui()
 	end
 end
 
-mod.update = function(dt)
-	if mod._is_open then
+mod.update = function()
+	if ui.is_open then
 		draw_window()
 	end
 end

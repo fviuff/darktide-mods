@@ -7,9 +7,10 @@ return {
 	options = {
 		widgets = {
 			{
-				setting_id = "wss_open_ui_checkbox",
-				type = "checkbox",
-				default_value = false,
+				setting_id = "wss_open_ui_button",
+				type = "button",
+				button_text = "open",
+				function_name = "open_ui",
 			},
 			{
 				setting_id = "wss_open_ui",

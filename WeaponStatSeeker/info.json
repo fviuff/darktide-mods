@@ -1,0 +1,6 @@
+{
+    "name": "Weapon Stat Seeker",
+    "author": "fviuff",
+    "version": "1.0.0",
+    "description": "Buys a weapon from Brunt until its stats match the ones you picked"
+}
