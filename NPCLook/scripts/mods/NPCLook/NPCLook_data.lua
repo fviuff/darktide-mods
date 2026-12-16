@@ -35,6 +35,11 @@ return {
                 function_name = "npclook_open_studio",
             },
             {
+                setting_id = "localized_names",
+                type = "checkbox",
+                default_value = false,
+            },
+            {
                 setting_id = "studio_text_group",
                 type = "group",
                 sub_widgets = {

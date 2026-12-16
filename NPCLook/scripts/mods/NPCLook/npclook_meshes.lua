@@ -1,13 +1,7 @@
 local mod = get_mod("NPCLook")
-local shared_runtime = rawget(mod, "npclook_meshes_runtime")
+local MATERIALS = mod.npclook_module("npclook_materials")
 
--- Gameplay, Studio and extra slots share one instance so installed helpers reach all of them.
-if type(shared_runtime) == "table" then
-    return shared_runtime
-end
-
--- Per-mesh visibility and material overrides for one slot item.
--- Mesh keys are "<scope>#<index>": the attachment item name that owns the unit, or "root".
+-- Mesh keys are "<scope>#<index>", the scope is the item that owns the unit or "root"
 local Meshes = {}
 
 local ROOT_SCOPE = "root"
@@ -15,19 +9,8 @@ local HIDDEN_LIMIT = 256
 local MATERIAL_LIMIT = 32
 local reported_errors = {}
 
-local unit_api = rawget(_G, "Unit") or {}
-local mesh_api = rawget(_G, "Mesh") or {}
-local material_api = rawget(_G, "Material") or {}
 
-local function safe_unit_alive(unit)
-    if not unit or type(unit_api.alive) ~= "function" then
-        return false
-    end
-
-    local ok, alive = pcall(unit_api.alive, unit)
-
-    return ok and alive == true
-end
+local safe_unit_alive = mod.npclook_module("npclook_util").safe_unit_alive
 
 function Meshes.key(scope, index)
     return tostring(scope or ROOT_SCOPE) .. "#" .. tostring(index)
@@ -53,12 +36,6 @@ function Meshes.valid_key(key)
 end
 
 -- normalize_materials is provided by the material schema so entries stay comparable.
-function Meshes.install(dependencies)
-    Meshes.normalize_materials = dependencies.normalize_materials
-    Meshes.material_item_name = dependencies.material_item_name
-    Meshes.apply_override_item = dependencies.material_override_item
-end
-
 function Meshes.normalize_state(value, item_name)
     if type(value) ~= "table" then
         return nil
@@ -86,7 +63,7 @@ function Meshes.normalize_state(value, item_name)
 
     for key, entries in pairs(type(value.materials) == "table" and value.materials or {}) do
         if Meshes.valid_key(key) and material_count < HIDDEN_LIMIT then
-            local normalized = Meshes.normalize_materials and Meshes.normalize_materials(entries) or {}
+            local normalized = MATERIALS.normalize_materials(entries)
 
             while #normalized > MATERIAL_LIMIT do
                 table.remove(normalized)
@@ -173,33 +150,14 @@ end
 -- Units
 
 function Meshes.mesh_count(unit)
-    if not safe_unit_alive(unit) or type(unit_api.num_meshes) ~= "function" then
-        return 0
-    end
-
-    local ok, count = pcall(unit_api.num_meshes, unit)
-
-    return ok and tonumber(count) or 0
+    return safe_unit_alive(unit) and Unit.num_meshes(unit) or 0
 end
 
 function Meshes.material_count(unit, index)
-    if type(unit_api.mesh) ~= "function" or type(mesh_api.num_materials) ~= "function" then
-        return 0
-    end
-
-    local ok_mesh, mesh = pcall(unit_api.mesh, unit, index)
-
-    if not ok_mesh or not mesh then
-        return 0
-    end
-
-    local ok_count, count = pcall(mesh_api.num_materials, mesh)
-
-    return ok_count and tonumber(count) or 0
+    return Mesh.num_materials(Unit.mesh(unit, index))
 end
 
--- Collects the slot's root and attachment units with the scope each mesh key uses.
--- Item names are stable between the Studio preview, extra slots and the live character.
+-- Item names are the same in the Studio preview, extra slots and the live character
 function Meshes.scoped_units(roots, attachment_maps, item_name_maps, root_item_name)
     local result = {}
     local seen = {}
@@ -245,17 +203,65 @@ function Meshes.scoped_units(roots, attachment_maps, item_name_maps, root_item_n
     return result
 end
 
+local detail_names
+
+-- Mesh indices of a unit that are lower detail levels of its other meshes
+local function detail_meshes(unit)
+    local result = {}
+
+    if Unit.num_lod_objects(unit) == 0 then
+        return result
+    end
+
+    local data = mod.npclook_module("npclook_detail_meshes")
+
+    if not detail_names then
+        detail_names = {}
+
+        for name in string.gmatch(data.names, "%x+") do
+            detail_names[name] = true
+        end
+    end
+
+    local node_names = Unit.debug_get_node_names(unit)
+    local names = {}
+    local present = {}
+
+    for index = 1, Unit.num_meshes(unit) do
+        local name = string.match(node_names[Mesh.node(Unit.mesh(unit, index))] or "", "^#ID%[(%x+)%]$")
+
+        if name then
+            names[index] = name
+            present[name] = true
+        end
+    end
+
+    for index, name in pairs(names) do
+        local is_detail = detail_names[name]
+
+        -- A name real meshes use too only counts next to a mesh they never come with
+        for _, partner in ipairs(data.reused[name] or {}) do
+            is_detail = is_detail or present[partner]
+        end
+
+        result[index] = is_detail
+    end
+
+    return result
+end
+
 function Meshes.inventory(scoped_units)
     local rows = {}
     local seen = {}
 
     for i = 1, #(scoped_units or {}) do
         local entry = scoped_units[i]
+        local details = detail_meshes(entry.unit)
 
         for index = 1, Meshes.mesh_count(entry.unit) do
             local key = Meshes.key(entry.scope, index)
 
-            if not seen[key] then
+            if not seen[key] and not details[index] then
                 seen[key] = true
                 rows[#rows + 1] = {
                     key = key,
@@ -288,51 +294,31 @@ local function report_once(key, message)
 end
 
 local function mesh_materials(unit, index, material_slot)
-    local ok_mesh, mesh = pcall(unit_api.mesh, unit, index)
-
-    if not ok_mesh or not mesh or type(mesh_api.material) ~= "function" then
-        return {}
-    end
+    local mesh = Unit.mesh(unit, index)
 
     if type(material_slot) == "string" and material_slot ~= "" then
-        local ok_material, material = pcall(mesh_api.material, mesh, material_slot)
-
-        return ok_material and material and { material } or {}
+        return Mesh.has_material(mesh, material_slot) and { Mesh.material(mesh, material_slot) } or {}
     end
 
     local materials = {}
-    local count = 0
 
-    if type(mesh_api.num_materials) == "function" then
-        local ok_count, value = pcall(mesh_api.num_materials, mesh)
-        count = ok_count and tonumber(value) or 0
-    end
-
-    for material_index = 1, count do
-        local ok_material, material = pcall(mesh_api.material, mesh, material_index)
-
-        if ok_material and material then
-            materials[#materials + 1] = material
-        end
+    for material_index = 1, Mesh.num_materials(mesh) do
+        materials[material_index] = Mesh.material(mesh, material_index)
     end
 
     return materials
 end
 
 local function apply_property(materials, setter, property_name, value)
-    if type(setter) ~= "function" or type(property_name) ~= "string" then
+    if type(property_name) ~= "string" then
         return 0
     end
 
-    local applied = 0
-
     for i = 1, #materials do
-        if pcall(setter, materials[i], property_name, value) then
-            applied = applied + 1
-        end
+        setter(materials[i], property_name, value)
     end
 
-    return applied
+    return #materials
 end
 
 -- Mirrors VisualLoadoutCustomization._apply_material_override_item on one mesh.
@@ -341,22 +327,22 @@ local function apply_override_to_mesh(unit, index, override)
     local all_materials = mesh_materials(unit, index)
 
     for _, data in pairs(override.scalar_material_overrides or {}) do
-        applied = applied + apply_property(all_materials, material_api.set_scalar, data.property_name, data.value)
+        applied = applied + apply_property(all_materials, Material.set_scalar, data.property_name, data.value)
     end
 
     for _, data in pairs(override.vector2_material_overrides or {}) do
         local value = data.value or {}
-        applied = applied + apply_property(all_materials, material_api.set_vector2, data.property_name, Vector2(value[1] or 0, value[2] or 0))
+        applied = applied + apply_property(all_materials, Material.set_vector2, data.property_name, Vector2(value[1] or 0, value[2] or 0))
     end
 
     for _, data in pairs(override.vector3_material_overrides or {}) do
         local value = data.value or {}
-        applied = applied + apply_property(all_materials, material_api.set_vector3, data.property_name, Vector3(value[1] or 0, value[2] or 0, value[3] or 0))
+        applied = applied + apply_property(all_materials, Material.set_vector3, data.property_name, Vector3(value[1] or 0, value[2] or 0, value[3] or 0))
     end
 
     for _, data in pairs(override.vector4_material_overrides or {}) do
         local value = data.value or {}
-        applied = applied + apply_property(all_materials, material_api.set_vector4, data.property_name, Color(value[2] or 0, value[3] or 0, value[4] or 0, value[1] or 0))
+        applied = applied + apply_property(all_materials, Material.set_vector4, data.property_name, Color(value[2] or 0, value[3] or 0, value[4] or 0, value[1] or 0))
     end
 
     for _, data in pairs(override.texture_material_overrides or {}) do
@@ -365,7 +351,7 @@ local function apply_override_to_mesh(unit, index, override)
         if type(texture) == "string" and texture ~= "" then
             applied = applied + apply_property(
                 mesh_materials(unit, index, data.material_slot),
-                material_api.set_texture,
+                Material.set_texture,
                 data.texture_slot,
                 texture
             )
@@ -400,6 +386,22 @@ function Meshes.supports_override(override)
     return false
 end
 
+-- Every detail level is a mesh of its own, so an edited unit stays on the level the Studio shows
+local function hold_highest_detail(unit)
+    for i = 1, Unit.num_lod_objects(unit) do
+        local lod_object = Unit.lod_object(unit, i)
+        local lod_group = LODObject.lod_group(lod_object)
+
+        if lod_group then
+            LODGroup.remove_lod_object(lod_group, lod_object)
+        end
+
+        LODObject.set_static_select(lod_object, 0)
+    end
+
+    Unit.set_unit_culling(unit, false)
+end
+
 function Meshes.apply(scoped_units, state, item_definitions)
     state = Meshes.normalize_state(state)
 
@@ -410,20 +412,21 @@ function Meshes.apply(scoped_units, state, item_definitions)
     for i = 1, #(scoped_units or {}) do
         local entry = scoped_units[i]
         local unit = entry.unit
+        local edited = false
 
         for index = 1, Meshes.mesh_count(unit) do
             local key = Meshes.key(entry.scope, index)
-
-            if state.hidden[key] and type(unit_api.set_mesh_visibility) == "function" then
-                pcall(unit_api.set_mesh_visibility, unit, index, false)
-            end
-
             local entries = state.materials[key]
 
+            edited = edited or state.hidden[key] or entries ~= nil
+
+            if state.hidden[key] then
+                Unit.set_mesh_visibility(unit, index, false)
+            end
+
             for j = 1, #(entries or {}) do
-                local item_name = Meshes.material_item_name and Meshes.material_item_name(entries[j]) or entries[j]
-                local override = Meshes.apply_override_item and Meshes.apply_override_item(item_definitions, item_name)
-                    or type(item_definitions) == "table" and rawget(item_definitions, item_name)
+                local item_name = MATERIALS.material_item_name(entries[j])
+                local override = MATERIALS.material_override_item(item_definitions, item_name)
 
                 if type(override) == "table" then
                     local ok, applied = pcall(apply_override_to_mesh, unit, index, override)
@@ -434,13 +437,16 @@ function Meshes.apply(scoped_units, state, item_definitions)
                 end
             end
         end
+
+        if edited then
+            hold_highest_detail(unit)
+        end
     end
 end
 
 -- Native visibility updates show every mesh again; only hidden meshes need reapplying.
 function Meshes.apply_visibility(scoped_units, state)
-    if type(state) ~= "table" or type(state.hidden) ~= "table" or next(state.hidden) == nil
-        or type(unit_api.set_mesh_visibility) ~= "function" then
+    if type(state) ~= "table" or type(state.hidden) ~= "table" or next(state.hidden) == nil then
         return
     end
 
@@ -449,24 +455,132 @@ function Meshes.apply_visibility(scoped_units, state)
 
         for index = 1, Meshes.mesh_count(entry.unit) do
             if state.hidden[Meshes.key(entry.scope, index)] then
-                pcall(unit_api.set_mesh_visibility, entry.unit, index, false)
+                Unit.set_mesh_visibility(entry.unit, index, false)
             end
         end
     end
 end
 
+-- A first-person unit from its own model (base_unit_1p) numbers its meshes differently
+local function first_person_model_differs(item_name)
+    local item = item_name and rawget(mod.npclook_item_cache() or {}, item_name)
+    local base_unit_1p = type(item) == "table" and item.base_unit_1p
+
+    return type(base_unit_1p) == "string" and base_unit_1p ~= "" and base_unit_1p ~= item.base_unit
+end
+
+-- The first-person units of a slot that share their model with third person
+local function shared_first_person_units(slot)
+    local names = slot.item_name_by_unit_1p or {}
+    local kept = {}
+
+    if slot.unit_1p and not first_person_model_differs(names[slot.unit_1p] or slot.item and slot.item.name) then
+        kept[slot.unit_1p] = true
+    end
+
+    for unit, name in pairs(names) do
+        if not first_person_model_differs(name) then
+            kept[unit] = true
+        end
+    end
+
+    return kept
+end
+
+local function filtered_map(attachment_map, kept)
+    local result = {}
+
+    for parent, children in pairs(attachment_map or {}) do
+        if kept[parent] then
+            local list = {}
+
+            for _, child in ipairs(children) do
+                if kept[child] then
+                    list[#list + 1] = child
+                end
+            end
+
+            result[parent] = list
+        end
+    end
+
+    return result
+end
+
+-- Every unit the slot spawned, scoped by the item it belongs to
 function Meshes.slot_scoped_units(slot, root_item_name)
     if type(slot) ~= "table" then
         return {}
     end
 
+    local kept = shared_first_person_units(slot)
+
     return Meshes.scoped_units(
-        { slot.unit_3p, slot.unit_1p },
-        { slot.attachments_by_unit_3p, slot.attachments_by_unit_1p },
+        { slot.unit_3p, kept[slot.unit_1p] and slot.unit_1p or nil },
+        { slot.attachments_by_unit_3p, filtered_map(slot.attachments_by_unit_1p, kept) },
         { slot.item_name_by_unit_3p, slot.item_name_by_unit_1p },
         root_item_name
     )
 end
+
+-- Keys are scoped from this item, so it lists the same ones in every scene
+function Meshes.owned_units(slots, owner_name, other_names)
+    local result = {}
+    local seen = {}
+
+    local function add(unit, scope)
+        if unit and not seen[unit] and safe_unit_alive(unit) then
+            seen[unit] = true
+            result[#result + 1] = { unit = unit, scope = scope }
+        end
+    end
+
+    for _, slot in pairs(slots) do
+        if type(slot) == "table" then
+            local first_person_kept = shared_first_person_units(slot)
+
+            for _, side in ipairs({ "3p", "1p" }) do
+                local names = slot["item_name_by_unit_" .. side]
+                local attachments = slot["attachments_by_unit_" .. side] or {}
+                local root = slot["unit_" .. side]
+
+                -- Slots spawned without attachments carry no name map
+                if not names and root and slot.item and slot.item.name == owner_name then
+                    names = { [root] = owner_name }
+                end
+
+                for unit, name in pairs(names or {}) do
+                    if name == owner_name and (side == "3p" or first_person_kept[unit]) then
+                        local excluded = {}
+
+                        for _, child in ipairs(attachments[unit] or {}) do
+                            if other_names[names[child]] and not excluded[child] then
+                                excluded[child] = true
+
+                                for _, below in ipairs(attachments[child] or {}) do
+                                    excluded[below] = true
+                                end
+                            end
+                        end
+
+                        add(unit, ROOT_SCOPE)
+
+                        for _, child in ipairs(attachments[unit] or {}) do
+                            local child_name = names[child]
+
+                            if not excluded[child] and (side == "3p" or first_person_kept[child]) then
+                                add(child, child_name and child_name ~= owner_name and child_name or ROOT_SCOPE)
+                            end
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    return result
+end
+
 
 -- Mesh materials load with the item that carries them.
 function Meshes.add_package_dependencies(item, state, item_definitions)
@@ -478,9 +592,7 @@ function Meshes.add_package_dependencies(item, state, item_definitions)
 
     for _, entries in pairs(state.materials) do
         for i = 1, #entries do
-            local item_name = Meshes.material_item_name and Meshes.material_item_name(entries[i]) or entries[i]
-            local override = item_name and (Meshes.apply_override_item and Meshes.apply_override_item(item_definitions, item_name)
-                or type(item_definitions) == "table" and rawget(item_definitions, item_name))
+            local override = MATERIALS.material_override_item(item_definitions, MATERIALS.material_item_name(entries[i]))
 
             for resource_name in pairs(type(override) == "table" and override.resource_dependencies or {}) do
                 dependencies[resource_name] = true
@@ -490,7 +602,5 @@ function Meshes.add_package_dependencies(item, state, item_definitions)
 
     item.resource_dependencies = dependencies
 end
-
-rawset(mod, "npclook_meshes_runtime", Meshes)
 
 return Meshes

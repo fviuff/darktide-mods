@@ -26,37 +26,24 @@ local function normalized_string(value)
     return type(value) == "string" and value ~= "" and value or nil
 end
 
-local function call_method(object, name, ...)
-    local method = object and object[name]
-
-    if type(method) ~= "function" then
-        return false, name .. " unavailable"
-    end
-
-    return pcall(method, object, ...)
-end
-
 local function player_character_id(player)
-    local ok, value = call_method(player, "character_id")
+    local value = player and player:character_id()
 
-    return ok and value ~= nil and normalized_string(tostring(value)) or nil
+    return value ~= nil and normalized_string(tostring(value)) or nil
 end
 
 local function profile_character_id(profile)
-    local value = type(profile) == "table" and profile.character_id
+    local value = type(profile) == "table" and (profile.npclook_character_id or profile.character_id)
 
     return value ~= nil and normalized_string(tostring(value)) or nil
 end
 
 local function player_identity(player)
-    local peer_ok, peer_id = call_method(player, "peer_id")
-    local local_ok, local_player_id = call_method(player, "local_player_id")
-
-    if not peer_ok or not local_ok then
+    if not player then
         return nil, nil
     end
 
-    return peer_id, local_player_id
+    return player:peer_id(), player:local_player_id()
 end
 
 function LoadoutPresets.new(dependencies)
@@ -65,8 +52,7 @@ function LoadoutPresets.new(dependencies)
     local mod = dependencies.mod
     local loc = dependencies.loc
     local preset_store = dependencies.preset_store
-    local profile_utils = dependencies.profile_utils
-    local profile_utils_loaded = profile_utils ~= nil
+    local profile_utils = dependencies.profile_utils or require("scripts/utilities/profile_utils")
     local service = {
         pins = nil,
         pending = nil,
@@ -168,21 +154,13 @@ function LoadoutPresets.new(dependencies)
         mod:set(STORAGE_KEY, serialized, false)
 
         -- DMF only writes settings on a game state change, so a crash before that loses the pin
-        local get_mod = rawget(_G, "get_mod")
-        local dmf = type(get_mod) == "function" and get_mod("DMF")
-        local save = dmf and dmf.save_unsaved_settings_to_file
-
-        if type(save) == "function" then
-            pcall(save)
-        end
+        get_mod("DMF").save_unsaved_settings_to_file()
     end
 
     local function character_data(character_id)
-        local managers = rawget(_G, "Managers")
-        local save_manager = managers and managers.save
-        local ok, data = call_method(save_manager, "character_data", character_id)
+        local save_manager = Managers.save
 
-        return ok and type(data) == "table" and data or nil
+        return save_manager and save_manager:character_data(character_id)
     end
 
     local function saved_loadout_id(character_id)
@@ -206,20 +184,9 @@ function LoadoutPresets.new(dependencies)
             return character_id, loadout_id, player
         end
 
-        if not profile_utils_loaded then
-            local ok, loaded = pcall(require, "scripts/utilities/profile_utils")
+        local active_id = profile_utils.get_active_profile_preset_id()
 
-            profile_utils = ok and loaded or nil
-            profile_utils_loaded = true
-        end
-
-        if not profile_utils or type(profile_utils.get_active_profile_preset_id) ~= "function" then
-            return character_id, nil, player
-        end
-
-        local ok, active_id = pcall(profile_utils.get_active_profile_preset_id)
-
-        return character_id, ok and active_id ~= nil and tostring(active_id) or nil, player
+        return character_id, active_id ~= nil and tostring(active_id) or nil, player
     end
 
     local function profile_context(profile)
@@ -342,13 +309,9 @@ function LoadoutPresets.new(dependencies)
     end
 
     local function clear_foreign_look(character_id)
-        if dependencies.clear_foreign_look then
-            local ok, cleared = pcall(dependencies.clear_foreign_look, character_id)
-
-            if ok and cleared ~= false then
-                clear_managed_look()
-                return true
-            end
+        if dependencies.clear_foreign_look and dependencies.clear_foreign_look(character_id) ~= false then
+            clear_managed_look()
+            return true
         end
 
         return false
@@ -360,11 +323,7 @@ function LoadoutPresets.new(dependencies)
             return clear_foreign_look(character_id)
         end
 
-        local ok, reset_ok, err, changed = pcall(dependencies.reset_look)
-
-        if not ok then
-            return false, reset_ok
-        end
+        local reset_ok, err, changed = dependencies.reset_look()
 
         return reset_ok == true, err, changed ~= false
     end
@@ -391,20 +350,7 @@ function LoadoutPresets.new(dependencies)
         end
 
         if dependencies.game_ready then
-            local ready_ok, ready = pcall(dependencies.game_ready)
-
-            if not ready_ok then
-                pending.retries = pending.retries + 1
-
-                if pending.retries >= MAX_RETRIES then
-                    service.pending = nil
-                    mod:warning("Could not check loadout look readiness: %s", tostring(ready))
-                else
-                    pending.delay = RETRY_DELAY
-                end
-
-                return
-            elseif ready ~= true then
+            if dependencies.game_ready() ~= true then
                 pending.retries = pending.retries + 1
 
                 if pending.retries >= MAX_RETRIES then
@@ -435,17 +381,8 @@ function LoadoutPresets.new(dependencies)
             local preset = preset_by_name(pin_value)
 
             if preset then
-                local call_ok, import_ok, import_error = pcall(
-                    dependencies.import_code,
-                    preset.code
-                )
-
-                if call_ok then
-                    ok, err = import_ok, import_error
-                    applied_preset = import_ok == true
-                else
-                    ok, err = false, import_ok
-                end
+                ok, err = dependencies.import_code(preset.code)
+                applied_preset = ok == true
             else
                 remove_pin(character_id, loadout_id)
                 save_pins()
@@ -526,9 +463,7 @@ function LoadoutPresets.new(dependencies)
         service.seen_loadout_id = loadout_id
         rebuild_inventory_views()
 
-        -- Do not mutate the visual loadout from context observation. A profile-preset
-        -- selection can be observed before PackageSynchronizer has started its native
-        -- transaction. The pending reconciliation pauses automatically once sync begins.
+        -- A preset change can be seen before the game starts its package sync, so the look waits for it
         schedule(character_id, loadout_id, APPLY_DELAY, character_changed or loadout_changed)
     end
 
@@ -653,8 +588,7 @@ function LoadoutPresets.new(dependencies)
             return
         end
 
-        -- PackageSynchronizer owns native unequip, package replacement and re-equip.
-        -- NPC Look must remain completely passive until the newest transaction finishes.
+        -- The game unequips, loads and equips again until the sync is done
         service.sync_in_flight = true
         service.sync_timeout = SYNC_TIMEOUT
         service.sync_host = host
@@ -698,9 +632,7 @@ function LoadoutPresets.new(dependencies)
         service.seen_loadout_id = loadout_id
         rebuild_inventory_views()
 
-        -- Reconcile on the normal update path, after the native hook chain has returned.
-        -- This is required even for an unpinned destination because a previously managed
-        -- look may still occupy slots whose native items did not change between presets.
+        -- Needed without a pinned look too, the previous look can still sit on slots the new preset did not change
         schedule(character_id, loadout_id, 0, true, sync_change_id)
         request_context_checks()
     end
@@ -713,10 +645,7 @@ function LoadoutPresets.new(dependencies)
                 or loadout_id ~= service.seen_loadout_id)
 
         if changed and not service.sync_in_flight then
-            -- The native preset event has returned without starting a package sync.
-            -- Reconcile after the existing short apply delay. If a sync starts before
-            -- then, the passive pre-sync hook cancels this request and the after-sync
-            -- hook schedules the final reconciliation instead.
+            -- No package sync has started, a later one cancels this and schedules its own
             service.seen_character_id = character_id
             service.seen_loadout_id = loadout_id
             schedule(character_id, loadout_id, APPLY_DELAY, true)

@@ -167,16 +167,16 @@ function PresetStore.new(dependencies)
         local file, open_error = disk.io.open(path, "r")
 
         if not file then
-            return nil, tostring(open_error or loc("error_preset_write"))
+            return nil, tostring(open_error or loc("error_preset_read"))
         end
 
         local read_ok, contents, read_error = pcall(file.read, file, "*a")
         local close_ok, close_error = method_result(file, "close")
 
         if not read_ok or type(contents) ~= "string" then
-            return nil, tostring(read_error or (not read_ok and contents) or loc("error_preset_write"))
+            return nil, tostring(read_error or (not read_ok and contents) or loc("error_preset_read"))
         elseif not close_ok then
-            return nil, tostring(close_error or loc("error_preset_write"))
+            return nil, tostring(close_error or loc("error_preset_read"))
         end
 
         return contents
@@ -319,9 +319,7 @@ function PresetStore.new(dependencies)
             local recovered, recover_error = store.rename_path(recovery_path, path)
 
             if recovered then
-                -- A completed recovery must leave one authoritative file. A
-                -- stale valid backup can otherwise survive indefinitely and be
-                -- mistaken for a newer recovery candidate after a later fault.
+                -- A stale backup could later be taken for a newer one
                 store.remove_path(temporary_path)
                 store.remove_path(backup_path)
 

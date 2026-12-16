@@ -12,14 +12,9 @@ util.localize = function(key, ...)
     return mod:localize(key, ...)
 end
 
+-- Unit.alive takes destroyed handles; unit fields can also hold false
 util.safe_unit_alive = function(unit)
-    if not unit then
-        return false
-    end
-
-    local ok, alive = pcall(Unit.alive, unit)
-
-    return ok and alive == true
+    return unit and Unit.alive(unit) == true or false
 end
 
 util.opacity_default = 100
@@ -48,77 +43,24 @@ util.clone_opacity_map = function(source)
     return result
 end
 
-util.same_opacity_maps = function(left, right)
-    left = left or {}
-    right = right or {}
-
-    for slot_name, value in pairs(left) do
-        if util.normalize_opacity(value) ~= util.normalize_opacity(right[slot_name]) then
-            return false
-        end
-    end
-
-    for slot_name, value in pairs(right) do
-        if left[slot_name] == nil and util.normalize_opacity(value) ~= util.opacity_default then
-            return false
-        end
-    end
-
-    return true
-end
-
-util.apply_opacity_to_unit = function(unit, value)
+-- fade is the character fade of the engine, the stronger of the two dithers wins
+util.apply_opacity_to_unit = function(unit, value, fade)
     if not util.safe_unit_alive(unit) then
         return false
     end
 
     local opacity = util.normalize_opacity(value) / util.opacity_default
-    local translucent = opacity < 0.999
+    local dither = math.max(1 - opacity, fade or 0)
 
-    if type(Unit.set_shader_pass_flag_for_meshes_in_unit_and_childs) == "function" then
-        pcall(
-            Unit.set_shader_pass_flag_for_meshes_in_unit_and_childs,
-            unit,
-            "one_bit_alpha",
-            translucent
-        )
-    end
-
-    pcall(Unit.set_shader_pass_flag_for_meshes, unit, "one_bit_alpha", translucent, true)
-    pcall(Unit.set_scalar_for_materials, unit, "inv_jitter_alpha", 1 - opacity, true)
-    pcall(Unit.set_scalar_for_materials, unit, "alpha_multiplier", opacity, true)
+    Unit.set_shader_pass_flag_for_meshes(unit, "one_bit_alpha", dither > 0.001, false)
+    Unit.set_scalar_for_materials(unit, "inv_jitter_alpha", dither, false)
+    Unit.set_scalar_for_materials(unit, "alpha_multiplier", opacity, false)
 
     if opacity <= 0 then
-        pcall(Unit.set_unit_visibility, unit, false, true)
+        Unit.set_unit_visibility(unit, false, false)
     end
 
     return true
-end
-
-util.apply_opacity_to_units = function(units, value)
-    local applied = false
-
-    for i = 1, #(units or {}) do
-        applied = util.apply_opacity_to_unit(units[i], value) or applied
-    end
-
-    return applied
-end
-
-util.safe_lod_group = function(unit, name)
-    if not util.safe_unit_alive(unit) then
-        return nil
-    end
-
-    local ok, has_group = pcall(Unit.has_lod_group, unit, name)
-
-    if not ok or not has_group then
-        return nil
-    end
-
-    local group_ok, group = pcall(Unit.lod_group, unit, name)
-
-    return group_ok and group or nil
 end
 
 util.item_base_unit = function(item, breed_name)
@@ -155,18 +97,7 @@ util.item_is_2d = function(item, item_name)
 end
 
 util.traceback = function(err)
-    local message = tostring(err or "unknown error")
-
-    if debug and type(debug.traceback) == "function" then
-        -- Keep error reporting from replacing the original failure.
-        local ok, trace = pcall(debug.traceback, message, 2)
-
-        if ok and trace then
-            return trace
-        end
-    end
-
-    return message
+    return debug.traceback(tostring(err), 2)
 end
 
 util.report_once = function(state, key, message, report)
@@ -230,14 +161,6 @@ util.record_attempt = function(retry)
     retry.interval = math.min(interval * (retry.backoff or 1), maximum)
 
     return retry.attempts >= util.RETRY_LIMIT
-end
-
-util.defer_retry = function(retry)
-    retry.elapsed = 0
-
-    local interval = retry.interval or util.RETRY_INTERVAL
-    local maximum = retry.maximum_interval or interval
-    retry.interval = math.min(interval * (retry.backoff or 1), maximum)
 end
 
 return util

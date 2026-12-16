@@ -23,17 +23,12 @@ local state = {
 }
 
 local function custom_assets_api()
-    local get_mod_function = rawget(_G, "get_mod")
-    local ok, api = false, nil
+    local api = get_mod("CustomAssets")
 
-    if type(get_mod_function) == "function" then
-        ok, api = pcall(get_mod_function, "CustomAssets")
-    end
-
-    if not ok or type(api) ~= "table" then
+    if type(api) ~= "table" then
         return nil, "Custom Assets is not installed"
     elseif type(api.is_api_compatible) ~= "function" or not api.is_api_compatible(REQUIRED_API) then
-        return nil, "Custom Assets API v1 is required"
+        return nil, string.format("Needs Custom Assets API %d", REQUIRED_API)
     elseif type(api.list_resources) ~= "function" then
         return nil, "Custom Assets cannot list resources"
     end
@@ -149,8 +144,7 @@ function CustomAssets.lookup(engine_type, name)
     return state.by_key[resource_key(engine_type, name)]
 end
 
--- Studio rows keep units as raw resources and prefix material resources so they never
--- resolve as raw units.
+-- Studio rows keep units as raw resources and prefix material resources so they never resolve as raw units
 function CustomAssets.entry_id(entry)
     local prefix = ENTRY_PREFIX[entry.engine_type]
 

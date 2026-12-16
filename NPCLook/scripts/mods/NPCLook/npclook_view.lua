@@ -1,5 +1,5 @@
 local mod = get_mod("NPCLook")
-local util = mod:io_dofile("NPCLook/scripts/mods/NPCLook/npclook_util")
+local util = mod.npclook_module("npclook_util")
 local loc = util.localize
 
 local UIRenderer = require("scripts/managers/ui/ui_renderer")
@@ -19,31 +19,17 @@ local CENTER_W = RIGHT_X - 18 - CENTER_X
 local HEADER_Y = 8
 local HEADER_HEIGHT = 56
 local HEADER_CONTENT_Y = HEADER_Y + 8
-local PREVIEW_HEADER_Y = HEADER_Y
 local TOP_Y = 76
 local FOOTER_Y = 940
 local EXTRA_ACTION_X = CENTER_X + CENTER_W - 420
 local VISUAL_PANEL_W = 236
 local VISUAL_PANEL_X = EXTRA_ACTION_X - VISUAL_PANEL_W - 8
-local VISUAL_PANEL_BOTTOM = 925
+-- Above the bottom row of slot controls; above the transform rows while those show
+local VISUAL_PANEL_BOTTOM = 891
+local VISUAL_PANEL_BOTTOM_TRANSFORM = 790
 local VISUAL_ROW_H = 30
 local VISUAL_ROW_GAP = 4
 local VISUAL_PANEL_MIN_H = VISUAL_ROW_H
-
-local ITEM_MODES = {
-    all = true,
-    assets = true,
-    materials = true,
-    nodes = true,
-    slot = true,
-    units = true,
-}
-local CAMERA_FOCUS_MODES = {
-    full = true,
-    head = true,
-    legs = true,
-    torso = true,
-}
 
 local C = {
     transparent = { 0, 0, 0, 0 },
@@ -79,261 +65,20 @@ local STUDIO_FONTS = {
     arial = true,
 }
 local DEFAULT_FONT = "machine_medium"
-local INPUT_WIDGET_NAMES = { "search_input", "preset_name_input", "look_code_input", "opacity_input" }
+local INPUT_WIDGET_NAMES = { "search_input", "preset_name_input", "look_code_input", "opacity_input", "isolate_opacity_input" }
 
-local function normalized_array(value)
-    return type(value) == "table" and value or {}
-end
+-- Opacity fields: the snapshot value they show, the action that sets it, what they belong to and their only tab
+local OPACITY_INPUTS = {
+    { name = "opacity_input", field = "selected_opacity", action = "set_opacity", subject = "selected_slot" },
+    { name = "isolate_opacity_input", field = "isolate_opacity", action = "isolate_opacity", tab = "meshes" },
+}
 
-local function normalized_number(value, fallback, minimum, maximum)
-    value = tonumber(value)
-
-    if not value or value ~= value or value == math.huge or value == -math.huge then
-        value = fallback or 0
-    end
-
-    if minimum and value < minimum then
-        value = minimum
-    end
-
-    if maximum and value > maximum then
-        value = maximum
-    end
-
-    return value
-end
-
-local function close_view_safely(view_name)
+local function close_view(view_name)
     local ui_manager = Managers.ui
 
-    if not ui_manager or type(ui_manager.close_view) ~= "function" then
-        return false
+    if ui_manager and ui_manager:view_active(view_name) then
+        ui_manager:close_view(view_name)
     end
-
-    local ok, err = pcall(ui_manager.close_view, ui_manager, view_name)
-
-    if not ok then
-        mod:warning("Could not close Studio view %s: %s", tostring(view_name), tostring(err))
-    end
-
-    return ok
-end
-
-local function normalize_snapshot(snapshot)
-    snapshot = type(snapshot) == "table" and snapshot or {}
-
-    local sources = {}
-
-    for i, entry in ipairs(normalized_array(snapshot.sources)) do
-        if type(entry) == "table" then
-            sources[#sources + 1] = {
-                id = entry.id,
-                label = tostring(entry.label or entry.id or loc("generic_source") .. " " .. tostring(i)),
-                sub = tostring(entry.sub or ""),
-                selected = entry.selected == true,
-            }
-        end
-    end
-
-    local source_slots = {}
-
-    for _, entry in ipairs(normalized_array(snapshot.source_slots)) do
-        if type(entry) == "table" then
-            source_slots[#source_slots + 1] = {
-                slot_label = tostring(entry.slot_label or entry.slot or loc("generic_slot")),
-                item_label = tostring(entry.item_label or entry.item or string.lower(NONE)),
-            }
-        end
-    end
-
-    local items = {}
-
-    for i, entry in ipairs(normalized_array(snapshot.items)) do
-        if type(entry) == "table" then
-            items[#items + 1] = {
-                id = entry.id,
-                slot = entry.slot,
-                label = tostring(entry.label or entry.id or loc("generic_item") .. " " .. tostring(i)),
-                sub = tostring(entry.sub or ""),
-                selected = entry.selected == true,
-                applicable = entry.applicable ~= false,
-            }
-        end
-    end
-
-    local slots = {}
-
-    for _, entry in ipairs(normalized_array(snapshot.slots)) do
-        if type(entry) == "table" and type(entry.id) == "string" then
-            slots[#slots + 1] = {
-                id = entry.id,
-                label = tostring(entry.label or entry.id),
-                item_label = tostring(entry.item_label or string.lower(NONE)),
-                selected = entry.selected == true,
-                changed = entry.changed == true,
-                hidden = entry.hidden == true,
-                empty = entry.empty == true,
-                inherited = entry.inherited == true,
-            }
-        end
-    end
-
-    snapshot.sources = sources
-    snapshot.source_slots = source_slots
-    snapshot.items = items
-    snapshot.slots = slots
-    if type(snapshot.selected_details) == "table" then
-        snapshot.selected_details = {
-            name = tostring(snapshot.selected_details.name or ""),
-            slots = normalized_array(snapshot.selected_details.slots),
-            hide_slots = normalized_array(snapshot.selected_details.hide_slots),
-            base_unit = snapshot.selected_details.base_unit,
-            variant_families = normalized_array(snapshot.selected_details.variant_families),
-            visibility_groups = normalized_array(snapshot.selected_details.visibility_groups),
-            mesh_count = tonumber(snapshot.selected_details.mesh_count),
-            estimated_variant_combinations = tonumber(snapshot.selected_details.estimated_variant_combinations),
-            unit_category = snapshot.selected_details.unit_category,
-            package_source = snapshot.selected_details.package_source,
-            package_name = snapshot.selected_details.package_name,
-            package_members = tonumber(snapshot.selected_details.package_members),
-            package_count = tonumber(snapshot.selected_details.package_count),
-            membership_count = tonumber(snapshot.selected_details.membership_count),
-            variant_parse_failure = snapshot.selected_details.variant_parse_failure,
-        }
-    else
-        snapshot.selected_details = nil
-    end
-    snapshot.selected_opacity = normalized_number(snapshot.selected_opacity, 100, 0, 100)
-    snapshot.selected_hidden = snapshot.selected_hidden == true
-    snapshot.clipboard_label = type(snapshot.clipboard_label) == "string" and snapshot.clipboard_label or nil
-    snapshot.all_hidden = snapshot.all_hidden == true
-    snapshot.can_edit_variants = snapshot.can_edit_variants == true
-    snapshot.variant_family_count = normalized_number(snapshot.variant_family_count, 0, 0)
-    snapshot.variant_family_index = normalized_number(snapshot.variant_family_index, 1, 1)
-    snapshot.variant_family_name = snapshot.variant_family_name
-    snapshot.variant_family_options = normalized_array(snapshot.variant_family_options)
-    snapshot.variant_family_value = snapshot.variant_family_value
-    snapshot.visibility_group_count = normalized_number(snapshot.visibility_group_count, 0, 0)
-    snapshot.visibility_group_index = normalized_number(snapshot.visibility_group_index, 1, 1)
-    snapshot.visibility_group_name = snapshot.visibility_group_name
-    snapshot.visibility_group_value = snapshot.visibility_group_value
-    snapshot.can_edit_masks = snapshot.can_edit_masks == true
-    snapshot.can_switch_visual_options = snapshot.can_switch_visual_options == true
-    snapshot.visual_options_mode = snapshot.visual_options_mode == "masks" and "masks" or "variants"
-    snapshot.can_switch_variant_controls = snapshot.can_switch_variant_controls == true
-    snapshot.variant_control_mode = snapshot.variant_control_mode == "visibility"
-        and "visibility" or "families"
-    local mask_rows = {}
-
-    for i, row in ipairs(normalized_array(snapshot.mask_rows)) do
-        if type(row) == "table" and type(row.field) == "string" then
-            mask_rows[#mask_rows + 1] = {
-                can_toggle = row.can_toggle == true,
-                enabled = row.enabled == true,
-                field = row.field,
-                field_label = tostring(row.field_label or row.field),
-                option_count = normalized_number(row.option_count, 0, 0),
-                value_label = tostring(row.value_label or loc("ui_mask_off")),
-            }
-        end
-    end
-
-    snapshot.mask_rows = mask_rows
-    snapshot.source_page = normalized_number(snapshot.source_page, 1, 1)
-    snapshot.source_page_count = normalized_number(snapshot.source_page_count, 1, 1)
-    snapshot.item_page = normalized_number(snapshot.item_page, 1, 1)
-    snapshot.item_page_count = normalized_number(snapshot.item_page_count, 1, 1)
-    snapshot.item_result_count = normalized_number(snapshot.item_result_count, #items, 0)
-    snapshot.item_search = tostring(snapshot.item_search or "")
-    snapshot.dirty_count = normalized_number(snapshot.dirty_count, 0, 0)
-    snapshot.slot_page = normalized_number(snapshot.slot_page, 1, 1)
-    snapshot.slot_page_count = normalized_number(snapshot.slot_page_count, 1, 1)
-    snapshot.can_remove_extra_slot = snapshot.can_remove_extra_slot == true
-    snapshot.can_toggle_extra_first_person = snapshot.can_toggle_extra_first_person == true
-    snapshot.can_toggle_extra_first_person_animation = snapshot.can_toggle_extra_first_person_animation == true
-    snapshot.can_toggle_extra_transform = snapshot.can_toggle_extra_transform == true
-    snapshot.can_edit_extra_transform = snapshot.can_edit_extra_transform == true
-    snapshot.can_toggle_extra_transform_deform = snapshot.can_toggle_extra_transform_deform == true
-    snapshot.can_toggle_extra_xyz_scale = snapshot.can_toggle_extra_xyz_scale == true
-    local transform = type(snapshot.selected_extra_transform) == "table" and snapshot.selected_extra_transform or {}
-    local uniform_scale = normalized_number(transform.scale, 1, -30, 30)
-
-    snapshot.selected_extra_transform = {
-        enabled = transform.enabled == true,
-        deform = transform.deform ~= false,
-        first_person = transform.first_person == true,
-        animate_first_person = transform.first_person == true
-            and transform.animate_first_person == true,
-        px = normalized_number(transform.px, 0, -5, 5),
-        py = normalized_number(transform.py, 0, -5, 5),
-        pz = normalized_number(transform.pz, 0, -5, 5),
-        rx = normalized_number(transform.rx, 0, -180, 180),
-        ry = normalized_number(transform.ry, 0, -180, 180),
-        rz = normalized_number(transform.rz, 0, -180, 180),
-        xyz_scale = transform.xyz_scale == true,
-        scale = uniform_scale,
-        scale_x = normalized_number(transform.scale_x, uniform_scale, -30, 30),
-        scale_y = normalized_number(transform.scale_y, uniform_scale, -30, 30),
-        scale_z = normalized_number(transform.scale_z, uniform_scale, -30, 30),
-        attach_node = type(transform.attach_node) == "string" and transform.attach_node or nil,
-        materials = normalized_array(transform.materials),
-    }
-    snapshot.selected_item_applicable = snapshot.selected_item_applicable == true
-    snapshot.can_remove_all_extra_slots = snapshot.can_remove_all_extra_slots == true
-    snapshot.selected_slot_label = tostring(snapshot.selected_slot_label or snapshot.selected_slot or NONE)
-    snapshot.selected_source_label = tostring(snapshot.selected_source_label or NONE)
-    snapshot.feedback = tostring(snapshot.feedback or "")
-    snapshot.source_kind = snapshot.source_kind == "family" and "family"
-        or snapshot.source_kind == "player" and "player"
-        or "preset"
-    snapshot.item_mode = ITEM_MODES[snapshot.item_mode] and snapshot.item_mode or "slot"
-    snapshot.can_use_units = snapshot.can_use_units == true
-    snapshot.can_use_assets = snapshot.can_use_assets == true
-    snapshot.asset_material_selected = snapshot.asset_material_selected == true
-    snapshot.asset_slot_label = type(snapshot.asset_slot_label) == "string" and snapshot.asset_slot_label or nil
-    snapshot.can_use_nodes = snapshot.can_use_nodes == true
-    snapshot.node_mode = snapshot.node_mode == true
-    snapshot.node_skeleton_visible = snapshot.node_skeleton_visible == true
-    snapshot.selected_attach_node = type(snapshot.selected_attach_node) == "string"
-        and snapshot.selected_attach_node or nil
-    snapshot.preview_attach_node = type(snapshot.preview_attach_node) == "string"
-        and snapshot.preview_attach_node or snapshot.selected_attach_node
-    snapshot.material_mode = snapshot.material_mode == true
-    snapshot.selected_materials = normalized_array(snapshot.selected_materials)
-    snapshot.material_targets = normalized_array(snapshot.material_targets)
-    snapshot.material_target = tostring(snapshot.material_target or "")
-    snapshot.material_target_label = tostring(snapshot.material_target_label or loc("ui_material_target_all"))
-    snapshot.can_pick_materials = snapshot.can_pick_materials == true
-    snapshot.studio_tab = snapshot.studio_tab == "meshes" and "meshes" or "look"
-    local mesh_rows = {}
-
-    for _, row in ipairs(normalized_array(snapshot.mesh_rows)) do
-        if type(row) == "table" and type(row.id) == "string" then
-            mesh_rows[#mesh_rows + 1] = {
-                id = row.id,
-                label = tostring(row.label or row.id),
-                sub = tostring(row.sub or ""),
-                selected = row.selected == true,
-                hidden = row.hidden == true,
-            }
-        end
-    end
-
-    snapshot.mesh_rows = mesh_rows
-    snapshot.mesh_count = normalized_number(snapshot.mesh_count, #mesh_rows, 0)
-    snapshot.mesh_page = normalized_number(snapshot.mesh_page, 1, 1)
-    snapshot.mesh_page_count = normalized_number(snapshot.mesh_page_count, 1, 1)
-    snapshot.can_edit_meshes = snapshot.can_edit_meshes == true
-    snapshot.has_mesh_state = snapshot.has_mesh_state == true
-    snapshot.mesh_target_label = type(snapshot.mesh_target_label) == "string" and snapshot.mesh_target_label or nil
-    snapshot.show_authored_slots = snapshot.show_authored_slots == true
-    snapshot.can_undo = snapshot.can_undo == true
-    snapshot.can_redo = snapshot.can_redo == true
-    snapshot.inspect_mode = snapshot.inspect_mode == true
-    snapshot.camera_focus = CAMERA_FOCUS_MODES[snapshot.camera_focus]
-        and snapshot.camera_focus
-        or nil
-    return snapshot
 end
 
 -- Widget definitions
@@ -375,6 +120,12 @@ local function label_definition()
         },
     }, "panel")
 end
+
+local GIZMO_MODES = {
+    { mode = "move", label = "ui_gizmo_move" },
+    { mode = "rotate", label = "ui_gizmo_rotate" },
+    { mode = "scale", label = "ui_gizmo_scale" },
+}
 
 local TRANSFORM_FIELDS = {
     {
@@ -607,15 +358,15 @@ local Definitions = {
     },
     widget_definitions = {
         frame = UIWidget.create_definition({
-            {
-                pass_type = "rect",
-                style_id = "screen_tint",
-                style = {
-                    color = C.screen_tint,
-                    size = { W, H },
-                    offset = { 0, 0, 0 },
-                },
-            },
+            -- {
+            --     pass_type = "rect",
+            --     style_id = "screen_tint",
+            --     style = {
+            --         color = C.screen_tint,
+            --         size = { W, H },
+            --         offset = { 0, 0, 0 },
+            --     },
+            -- },
             {
                 pass_type = "rect",
                 style_id = "header",
@@ -649,7 +400,7 @@ local Definitions = {
                 style = {
                     color = C.panel_soft,
                     size = { CENTER_W, HEADER_HEIGHT },
-                    offset = { CENTER_X, PREVIEW_HEADER_Y, 2 },
+                    offset = { CENTER_X, HEADER_Y, 2 },
                 },
             },
             {
@@ -857,6 +608,11 @@ local Definitions = {
             895,
             70
         ),
+        isolate_opacity_input = transform_input_definition(
+            LEFT_X + 324,
+            TOP_Y + 799,
+            70
+        ),
         rebuild_error = UIWidget.create_definition({
             {
                 pass_type = "rect",
@@ -932,30 +688,10 @@ local Definitions = {
                     return type(content) == "table" and content.show == true
                 end,
             },
-            {
-                pass_type = "text",
-                style_id = "hint",
-                value_id = "hint",
-                value = loc("ui_error_hint"),
-                style = {
-                    font_size = 16,
-                    font_type = "machine_medium",
-                    text_horizontal_alignment = "center",
-                    text_vertical_alignment = "center",
-                    text_color = C.gold,
-                    drop_shadow = true,
-                    size = { W - PAD * 2 - 80, 42 },
-                    offset = { PAD + 40, H - 160, 905 },
-                },
-                visibility_function = function(content)
-                    return type(content) == "table" and content.show == true
-                end,
-            },
         }, "panel", {
             show = false,
             title = loc("ui_studio_error"),
             body = "",
-            hint = loc("ui_error_hint"),
         }),
     },
 }
@@ -994,7 +730,7 @@ NPCLookStudioView.init = function(self, settings, context)
     self._last_transform_text = {}
     self._transform_input_slot = nil
     self._focused_transform_field = nil
-    self._opacity_input_slot = nil
+    self._opacity_input_subjects = {}
     self:_read_text_settings()
 
     for i = 1, #TRANSFORM_FIELDS do
@@ -1005,10 +741,12 @@ NPCLookStudioView.init = function(self, settings, context)
         end
     end
 
-    local opacity_input = self._widgets_by_name and self._widgets_by_name.opacity_input
+    for _, spec in ipairs(OPACITY_INPUTS) do
+        local widget = self:_widget(spec.name)
 
-    if opacity_input then
-        opacity_input.visible = false
+        if widget then
+            widget.visible = false
+        end
     end
 
     local preset_name_input = self._widgets_by_name and self._widgets_by_name.preset_name_input
@@ -1052,9 +790,7 @@ NPCLookStudioView._font_size = function(self, size)
 end
 
 NPCLookStudioView._api = function(self)
-    local current_mod = get_mod and get_mod("NPCLook")
-
-    return current_mod and current_mod.npclook_view_api
+    return mod.npclook_view_api
 end
 
 NPCLookStudioView._widget = function(self, name)
@@ -1090,10 +826,10 @@ NPCLookStudioView._deactivate_input = function(self, content)
 end
 
 NPCLookStudioView._stop_all_inputs = function(self)
-    self:_deactivate_input(self:_input_content("search_input"))
-    self:_deactivate_input(self:_input_content("look_code_input"))
-    self:_deactivate_input(self:_input_content("preset_name_input"))
-    self:_deactivate_input(self:_input_content("opacity_input"))
+    for _, name in ipairs(INPUT_WIDGET_NAMES) do
+        self:_deactivate_input(self:_input_content(name))
+    end
+
     self:_stop_transform_inputs()
 end
 
@@ -1104,17 +840,33 @@ NPCLookStudioView._input_was_pressed = function(self, content)
 end
 
 NPCLookStudioView._input_hotspot_hovered = function(self)
-    local names = { "search_input", "look_code_input", "preset_name_input", "opacity_input" }
+    for _, name in ipairs(INPUT_WIDGET_NAMES) do
+        local hotspot = self:_widget(name).content.hotspot
 
-    for i = 1, #TRANSFORM_FIELDS do
-        names[#names + 1] = "transform_" .. TRANSFORM_FIELDS[i].field .. "_input"
+        if hotspot.is_hover or hotspot.on_pressed then
+            return true
+        end
     end
 
-    for i = 1, #names do
-        local content = self:_input_content(names[i])
-        local hotspot = content and content.hotspot
+    for i = 1, #TRANSFORM_FIELDS do
+        local hotspot = self:_transform_input_content(TRANSFORM_FIELDS[i].field).hotspot
 
-        if type(hotspot) == "table" and (hotspot.is_hover or hotspot.on_pressed) then
+        if hotspot.is_hover or hotspot.on_pressed then
+            return true
+        end
+    end
+
+    return false
+end
+
+-- Keeps the preview gizmo from grabbing through buttons, inputs and the confirmation box
+NPCLookStudioView._pointer_over_ui = function(self)
+    if self._preset_confirmation or self:_input_hotspot_hovered() then
+        return true
+    end
+
+    for _, widget in ipairs(self._actions) do
+        if widget.content.hotspot.is_hover then
             return true
         end
     end
@@ -1156,82 +908,81 @@ NPCLookStudioView._set_search_text = function(self, value, stop_writing)
 end
 
 NPCLookStudioView._sync_opacity_input = function(self, snapshot, visible)
-    local widget = self:_widget("opacity_input")
-    local content = widget and widget.content
+    for _, spec in ipairs(OPACITY_INPUTS) do
+        local widget = self:_widget(spec.name)
+        local content = widget.content
+        local shown = visible == true and snapshot ~= nil and (spec.tab == nil or spec.tab == snapshot.studio_tab)
 
-    visible = visible == true and snapshot ~= nil
+        widget.visible = shown
 
-    if widget then
-        widget.visible = visible
+        if shown then
+            local subject = spec.subject and snapshot[spec.subject] or spec.name
+            local changed = subject ~= self._opacity_input_subjects[spec.name]
+
+            self._opacity_input_subjects[spec.name] = subject
+
+            if changed or not content.is_writing then
+                self:_set_input_text(spec.name, tostring(snapshot[spec.field]), changed)
+            end
+        else
+            self:_deactivate_input(content)
+            self._opacity_input_subjects[spec.name] = nil
+        end
+    end
+end
+
+-- The opacity field just pressed, else the one being typed in; a pressed one takes over from the other
+NPCLookStudioView._focused_opacity_input = function(self)
+    local writing
+
+    for _, spec in ipairs(OPACITY_INPUTS) do
+        local content = self:_input_content(spec.name)
+
+        if self:_input_was_pressed(content) then
+            for _, other in ipairs(OPACITY_INPUTS) do
+                if other ~= spec then
+                    self:_deactivate_input(self:_input_content(other.name))
+                end
+            end
+
+            return content
+        elseif content.is_writing then
+            writing = content
+        end
     end
 
-    if not content then
-        return
-    elseif not visible then
-        self:_deactivate_input(content)
-        self._opacity_input_slot = nil
-        return
-    end
-
-    local slot = snapshot.selected_slot
-    local slot_changed = slot ~= self._opacity_input_slot
-    self._opacity_input_slot = slot
-
-    if slot_changed or not content.is_writing then
-        local value = normalized_number(snapshot.selected_opacity, 100, 0, 100)
-        value = math.floor(value + 0.5)
-        self:_set_input_text("opacity_input", tostring(value), slot_changed)
-    end
+    return writing
 end
 
 NPCLookStudioView._commit_opacity_input = function(self, api)
-    local content = self:_input_content("opacity_input")
+    local changed = false
 
-    if not content or not content.is_writing then
-        return false
+    for _, spec in ipairs(OPACITY_INPUTS) do
+        local content = self:_input_content(spec.name)
+
+        if content.is_writing then
+            local current = self._snapshot[spec.field]
+            local value = util.normalize_opacity(tonumber(content.input_text) or current)
+
+            self:_deactivate_input(content)
+            self:_set_input_text(spec.name, tostring(value), true)
+
+            if value ~= current then
+                self:_dispatch_action(api, { kind = spec.action, value = value })
+                changed = true
+            end
+        end
     end
 
-    local current = normalized_number(self._snapshot and self._snapshot.selected_opacity, 100, 0, 100)
-    local value = tonumber(tostring(content.input_text or ""))
-
-    self:_deactivate_input(content)
-
-    if not value or value ~= value or value == math.huge or value == -math.huge then
-        self:_set_input_text(
-            "opacity_input",
-            tostring(math.floor(current + 0.5)),
-            true
-        )
-        return false
-    end
-
-    value = math.floor(normalized_number(value, current, 0, 100) + 0.5)
-    self:_set_input_text("opacity_input", tostring(value), true)
-
-    if value ~= math.floor(current + 0.5) then
-        self:_dispatch_action(api, { kind = "set_opacity", value = value })
-        return true
-    end
-
-    return false
+    return changed
 end
 
 NPCLookStudioView._cancel_opacity_input = function(self)
-    local content = self:_input_content("opacity_input")
-
-    if not content or not content.is_writing then
-        return false
+    for _, spec in ipairs(OPACITY_INPUTS) do
+        if self:_input_content(spec.name).is_writing then
+            self:_set_input_text(spec.name, tostring(self._snapshot[spec.field]), true)
+        end
     end
-
-    local current = normalized_number(self._snapshot and self._snapshot.selected_opacity, 100, 0, 100)
-
-    self:_set_input_text(
-        "opacity_input",
-        tostring(math.floor(current + 0.5)),
-        true
-    )
-
-    return true
 end
 
 NPCLookStudioView._transform_input_content = function(self, field)
@@ -1340,11 +1091,8 @@ NPCLookStudioView._stop_transform_inputs = function(self)
     self._focused_transform_field = nil
 end
 
+-- One guard per action, so a faulty action reports instead of closing the view
 NPCLookStudioView._dispatch_action = function(self, api, action)
-    if not api or type(api.action) ~= "function" then
-        return false
-    end
-
     local ok, handled = pcall(api.action, action)
 
     if not ok then
@@ -1389,7 +1137,6 @@ NPCLookStudioView._set_rebuild_error = function(self, message)
     content.show = true
     content.title = loc("ui_studio_error")
     content.body = tostring(message or loc("generic_unknown_error"))
-    content.hint = loc("ui_error_hint")
 
     return true
 end
@@ -1614,7 +1361,7 @@ local function details_text(details, show_authored_slots)
     end
 
     if #(details.hide_slots or {}) > 0 then
-        rows[#rows + 1] = loc("ui_details_hide_ignored")
+        rows[#rows + 1] = loc("ui_details_hide_slots", table.concat(details.hide_slots, ", "))
     end
 
     if type(details.unit_category) == "string" and details.unit_category ~= "" then
@@ -1677,26 +1424,11 @@ end
 
 -- Layout
 
-local function source_preview_text(snapshot)
-    local rows = {}
+local LOOK_ONLY_PASSES = { "center_top", "visual_panel", "right", "right_line" }
+local LOOK_ONLY_INPUTS = { "preset_name_input", "search_input" }
 
-    for i = 1, math.min(#(snapshot.source_slots or {}), 7) do
-        local row = snapshot.source_slots[i]
-        rows[#rows + 1] = tostring(row.slot_label or loc("generic_slot")) .. ": " .. tostring(row.item_label or string.lower(NONE))
-    end
-
-    if #(snapshot.source_slots or {}) > 7 then
-        rows[#rows + 1] = loc("ui_source_more_slots", #snapshot.source_slots - 7)
-    end
-
-    if #rows == 0 then
-        return loc("ui_source_select")
-    end
-
-    return table.concat(rows, "\n")
-end
-
-NPCLookStudioView._apply_frame_mode = function(self, inspect_mode)
+-- The character screen keeps the left panel (body type)
+NPCLookStudioView._apply_frame_mode = function(self, inspect_mode, character_screen)
     local frame = self:_widget("frame")
     local style = frame and frame.style
 
@@ -1704,26 +1436,21 @@ NPCLookStudioView._apply_frame_mode = function(self, inspect_mode)
         return false
     end
 
-    local normal_only = {
-        "left",
-        "right",
-        "center_top",
-        "visual_panel",
-        "left_line",
-        "right_line",
-    }
-
-    for i = 1, #normal_only do
-        local pass_style = style[normal_only[i]]
-
-        if type(pass_style) == "table" then
-            pass_style.visible = not inspect_mode
+    for _, pass_name in ipairs({ "left", "left_line", "right", "right_line" }) do
+        if type(style[pass_name]) == "table" then
+            style[pass_name].visible = not inspect_mode
         end
     end
 
-    if type(style.screen_tint) == "table" and type(style.screen_tint.color) == "table" then
-        style.screen_tint.color[1] = inspect_mode and 72 or C.screen_tint[1]
+    for _, pass_name in ipairs(LOOK_ONLY_PASSES) do
+        if type(style[pass_name]) == "table" then
+            style[pass_name].visible = not inspect_mode and not character_screen
+        end
     end
+
+    -- if type(style.screen_tint) == "table" and type(style.screen_tint.color) == "table" then
+    --     style.screen_tint.color[1] = inspect_mode and 72 or C.screen_tint[1]
+    -- end
 
     if type(style.header) == "table" then
         style.header.visible = true
@@ -1743,14 +1470,12 @@ NPCLookStudioView._apply_frame_mode = function(self, inspect_mode)
         local input_widget = self:_widget(widget_name)
 
         if input_widget then
-            input_widget.visible = not inspect_mode
+            local hidden = inspect_mode or character_screen and table.contains(LOOK_ONLY_INPUTS, widget_name)
 
-            if inspect_mode then
-                local content = input_widget.content
+            input_widget.visible = not hidden
 
-                if type(content) == "table" then
-                    self:_deactivate_input(content)
-                end
+            if hidden and type(input_widget.content) == "table" then
+                self:_deactivate_input(input_widget.content)
             end
         end
     end
@@ -2027,8 +1752,7 @@ NPCLookStudioView._rebuild_safe = function(self)
 end
 
 NPCLookStudioView._rebuild_mesh_column = function(self, snapshot)
-    self:_text(loc("ui_meshes_title"), LEFT_X + 16, TOP_Y + 14, LEFT_W - 32, 28, 20, C.gold)
-    self:_text(loc("ui_results", snapshot.mesh_count), LEFT_X + 200, TOP_Y + 14, 194, 28, 11, C.dim, "right")
+    self:_text(loc("ui_results", snapshot.mesh_count), LEFT_X + 224, TOP_Y + 14, 170, 28, 11, C.dim, "right")
     self:_button(
         loc("ui_reset_meshes"),
         "",
@@ -2042,6 +1766,21 @@ NPCLookStudioView._rebuild_mesh_column = function(self, snapshot)
             font_size = 10,
             title_color = C.red,
             disabled = not snapshot.has_mesh_state,
+        }
+    )
+    self:_button(
+        snapshot.mesh_all_hidden and loc("ui_show_all") or loc("ui_hide_all"),
+        "",
+        LEFT_X + 172,
+        TOP_Y + 50,
+        140,
+        32,
+        { kind = "toggle_all_meshes_hidden" },
+        {
+            align = "center",
+            font_size = 10,
+            title_color = snapshot.mesh_all_hidden and C.red or C.text,
+            disabled = not snapshot.can_edit_meshes or snapshot.mesh_count == 0,
         }
     )
     self:_button(
@@ -2103,190 +1842,155 @@ NPCLookStudioView._rebuild_mesh_column = function(self, snapshot)
 
     self:_rule(LEFT_X + 16, TOP_Y + 712, LEFT_W - 32)
     self:_text(snapshot.mesh_target_label or loc("ui_mesh_whole_piece"), LEFT_X + 16, TOP_Y + 720, LEFT_W - 32, 25, 17, C.gold)
-    self:_text(loc("ui_mesh_help"), LEFT_X + 16, TOP_Y + 750, LEFT_W - 32, 90, 12, C.dim)
-end
-
-NPCLookStudioView._rebuild_source_column = function(self, snapshot)
-    self:_text(loc("ui_outfit_sources"), LEFT_X + 16, TOP_Y + 14, LEFT_W - 32, 28, 20, C.gold)
     self:_button(
-        loc("ui_presets"),
+        loc("ui_isolate_piece"),
         "",
         LEFT_X + 16,
-        TOP_Y + 50,
-        84,
-        32,
-        { kind = "source_kind", source_kind = "preset" },
+        TOP_Y + 754,
+        LEFT_W - 32,
+        34,
+        { kind = "toggle_isolate" },
         {
-            selected = snapshot.source_kind == "preset",
+            selected = snapshot.isolate_piece,
             align = "center",
             font_size = 11,
+            title_color = snapshot.isolate_piece and C.green or C.text,
         }
     )
-    self:_button(
-        loc("ui_npc_families"),
-        "",
-        LEFT_X + 106,
-        TOP_Y + 50,
-        114,
-        32,
-        { kind = "source_kind", source_kind = "family" },
-        {
-            selected = snapshot.source_kind == "family",
-            align = "center",
-            font_size = 10,
-        }
-    )
-    self:_button(
-        loc("ui_player_presets"),
-        "",
-        LEFT_X + 226,
-        TOP_Y + 50,
-        86,
-        32,
-        { kind = "source_kind", source_kind = "player" },
-        {
-            selected = snapshot.source_kind == "player",
-            align = "center",
-            font_size = 10,
-        }
-    )
+    self:_text(loc("ui_isolate_opacity"), LEFT_X + 16, TOP_Y + 796, 260, 32, 12, C.dim)
+end
+
+local BODY_TYPE_ROWS = {
+    { label = "ui_body_own" },
+    { body_type = "male", label = "ui_body_male" },
+    { body_type = "female", label = "ui_body_female" },
+    { body_type = "muscular", label = "ui_body_muscular" },
+}
+
+local LIBRARY_ROWS_Y = TOP_Y + 136
+
+-- Title, count, pages and the clear button of the right column
+NPCLookStudioView._rebuild_library_list = function(self, snapshot, title, count, page, page_count, page_action)
+    self:_text(title, RIGHT_X + 16, TOP_Y + 14, RIGHT_W - 32, 28, 20, C.gold)
+    self:_text(loc("ui_results", count), RIGHT_X + 200, TOP_Y + 14, 198, 28, 11, C.dim, "right")
     self:_button(
         loc("ui_previous_page"),
         "",
-        LEFT_X + 318,
+        RIGHT_X + 322,
         TOP_Y + 50,
-        24,
+        22,
         32,
-        { kind = "source_page", delta = -1 },
+        { kind = page_action, delta = -1 },
         { align = "center", compact = true }
     )
-    self:_text(loc("ui_page", snapshot.source_page, snapshot.source_page_count), LEFT_X + 344, TOP_Y + 50, 30, 32, 11, C.dim, "center")
+    self:_text(loc("ui_page", page, page_count), RIGHT_X + 346, TOP_Y + 50, 28, 32, 10, C.dim, "center")
     self:_button(
         loc("ui_next_page"),
         "",
-        LEFT_X + 378,
+        RIGHT_X + 376,
         TOP_Y + 50,
-        20,
+        22,
         32,
-        { kind = "source_page", delta = 1 },
+        { kind = page_action, delta = 1 },
         { align = "center", compact = true }
     )
+    self:_button(loc("ui_close"), "", RIGHT_X + 344, TOP_Y + 92, 54, 36, { kind = "_clear_search" }, {
+        align = "center",
+        font_size = 14,
+        disabled = snapshot.item_search == "",
+    })
+end
 
-    local source_y = TOP_Y + 92
+NPCLookStudioView._rebuild_character_screen = function(self, snapshot)
+    self:_text(loc("ui_body_title"), LEFT_X + 16, TOP_Y + 14, LEFT_W - 32, 28, 20, C.gold)
 
-    for i = 1, #(snapshot.sources or {}) do
-        local source = snapshot.sources[i]
-        self:_button(source.label, source.sub, LEFT_X + 14, source_y, LEFT_W - 28, 56,
-            { kind = "select_source", source = source.id },
-            { selected = source.selected, title_color = source.selected and C.gold or C.text })
-        source_y = source_y + 61
+    local y = TOP_Y + 56
+
+    for i = 1, #BODY_TYPE_ROWS do
+        local row = BODY_TYPE_ROWS[i]
+        local selected = snapshot.body_type == row.body_type
+
+        self:_button(loc(row.label), "", LEFT_X + 14, y, LEFT_W - 28, 44,
+            { kind = "set_body_type", body_type = row.body_type },
+            {
+                selected = selected,
+                disabled = row.body_type ~= nil and not snapshot.body_types_available,
+                title_color = selected and C.gold or C.text,
+            })
+        y = y + 49
     end
 
-    if snapshot.source_kind == "player" and #(snapshot.sources or {}) == 0 then
-        self:_text(loc("ui_no_player_presets"), LEFT_X + 16, source_y + 20, LEFT_W - 32, 34, 14, C.dim, "center")
+    -- local library = snapshot.footstep_library
+    --
+    -- self:_rebuild_library_list(snapshot, loc("ui_footsteps_title"), library.count, library.page, library.page_count, "footstep_page")
+    --
+    -- local row_y = LIBRARY_ROWS_Y
+    --
+    -- if #library.rows == 0 then
+    --     self:_text(loc("ui_no_matching_pieces"), RIGHT_X + 14, row_y + 16, RIGHT_W - 28, 36, 15, C.dim, "center")
+    -- end
+    --
+    -- for i = 1, #library.rows do
+    --     local row = library.rows[i]
+    --     local selected = snapshot.footstep == row.event
+    --
+    --     self:_button(row.label, row.sub, RIGHT_X + 14, row_y, RIGHT_W - 28, 56,
+    --         { kind = "set_footstep", footstep = row.event },
+    --         { selected = selected, title_color = selected and C.gold or C.text })
+    --     row_y = row_y + 61
+    -- end
+    --
+    -- self:_button(loc("ui_footstep_own"), "", RIGHT_X + 16, TOP_Y + 652, RIGHT_W - 32, 36,
+    --     { kind = "set_footstep" },
+    --     { align = "center", font_size = 11, selected = snapshot.footstep == nil })
+end
+
+local LEFT_TABS = {
+    { tab = "look", label = "ui_tab_presets" },
+    { tab = "meshes", label = "ui_tab_meshes" },
+}
+
+NPCLookStudioView._rebuild_left_tabs = function(self, snapshot)
+    for i = 1, #LEFT_TABS do
+        local entry = LEFT_TABS[i]
+
+        self:_button(loc(entry.label), "", LEFT_X + 14 + (i - 1) * 104, TOP_Y + 12, 98, 32,
+            { kind = "studio_tab", tab = entry.tab },
+            { selected = snapshot.studio_tab == entry.tab, align = "center", font_size = 11 })
+    end
+end
+
+NPCLookStudioView._rebuild_preset_column = function(self, snapshot)
+    self:_button(loc("ui_previous_page"), "", LEFT_X + 318, TOP_Y + 50, 24, 32,
+        { kind = "preset_page", delta = -1 }, { align = "center", compact = true })
+    self:_text(loc("ui_page", snapshot.preset_page, snapshot.preset_page_count), LEFT_X + 344, TOP_Y + 50, 30, 32, 11, C.dim, "center")
+    self:_button(loc("ui_next_page"), "", LEFT_X + 378, TOP_Y + 50, 20, 32,
+        { kind = "preset_page", delta = 1 }, { align = "center", compact = true })
+
+    local y = TOP_Y + 92
+
+    for _, preset in ipairs(snapshot.presets) do
+        self:_button(preset.label, "", LEFT_X + 14, y, LEFT_W - 28, 56,
+            { kind = "select_preset", preset = preset.id },
+            { selected = preset.selected, title_color = preset.selected and C.gold or C.text })
+        y = y + 61
     end
 
-    local source_action_y = TOP_Y + 652
-
-    self:_rule(LEFT_X + 16, source_action_y - 8, LEFT_W - 32)
-    self:_text(snapshot.selected_source_label or NONE, LEFT_X + 16, source_action_y, LEFT_W - 32, 25, 17, C.gold)
-
-    if snapshot.source_kind == "player" then
-        self:_text(loc("ui_player_preset_help"), LEFT_X + 16, source_action_y + 30, LEFT_W - 32, 48, 12, C.dim)
-        self:_button(
-            loc("ui_save_player_preset"),
-            "",
-            LEFT_X + 262,
-            TOP_Y + 744,
-            128,
-            36,
-            { kind = "_save_player_preset" },
-            { align = "center", font_size = 10 }
-        )
-        self:_button(
-            loc("ui_load_player_preset"),
-            "",
-            LEFT_X + 16,
-            TOP_Y + 792,
-            180,
-            36,
-            { kind = "load_player_preset" },
-            {
-                align = "center",
-                font_size = 11,
-                disabled = snapshot.selected_source == nil,
-            }
-        )
-        self:_button(
-            loc("ui_delete_player_preset"),
-            "",
-            LEFT_X + 202,
-            TOP_Y + 792,
-            188,
-            36,
-            { kind = "delete_player_preset" },
-            {
-                align = "center",
-                font_size = 11,
-                title_color = C.red,
-                disabled = snapshot.selected_source == nil,
-            }
-        )
-    else
-        self:_text(source_preview_text(snapshot), LEFT_X + 16, source_action_y + 28, LEFT_W - 32, 110, 12, C.dim)
-        self:_button(
-            loc("ui_preview_layer"),
-            "",
-            LEFT_X + 16,
-            TOP_Y + 792,
-            118,
-            34,
-            { kind = "preview_source", replace = false },
-            {
-                selected = snapshot.source_preview == "layer",
-                align = "center",
-                font_size = 12,
-            }
-        )
-        self:_button(
-            loc("ui_preview_replace"),
-            "",
-            LEFT_X + 140,
-            TOP_Y + 792,
-            132,
-            34,
-            { kind = "preview_source", replace = true },
-            {
-                selected = snapshot.source_preview == "replace",
-                align = "center",
-                font_size = 12,
-            }
-        )
-        self:_button(
-            loc("ui_layer_stage"),
-            "",
-            LEFT_X + 278,
-            TOP_Y + 792,
-            112,
-            34,
-            { kind = "stage_source", replace = false },
-            { align = "center", font_size = 12 }
-        )
-        self:_button(
-            loc("ui_replace_stage"),
-            "",
-            LEFT_X + 278,
-            TOP_Y + 832,
-            112,
-            34,
-            { kind = "stage_source", replace = true },
-            {
-                align = "center",
-                font_size = 12,
-                title_color = C.red,
-            }
-        )
+    if #snapshot.presets == 0 then
+        self:_text(loc("ui_no_player_presets"), LEFT_X + 16, y + 20, LEFT_W - 32, 34, 14, C.dim, "center")
     end
+
+    self:_rule(LEFT_X + 16, TOP_Y + 644, LEFT_W - 32)
+    self:_text(snapshot.selected_preset and string.upper(snapshot.selected_preset) or NONE,
+        LEFT_X + 16, TOP_Y + 652, LEFT_W - 32, 25, 17, C.gold)
+    self:_button(loc("ui_save_player_preset"), "", LEFT_X + 262, TOP_Y + 744, 128, 36,
+        { kind = "_save_player_preset" }, { align = "center", font_size = 10 })
+    self:_button(loc("ui_load_player_preset"), "", LEFT_X + 16, TOP_Y + 792, 180, 36,
+        { kind = "load_player_preset" },
+        { align = "center", font_size = 11, disabled = snapshot.selected_preset == nil })
+    self:_button(loc("ui_delete_player_preset"), "", LEFT_X + 202, TOP_Y + 792, 188, 36,
+        { kind = "delete_player_preset" },
+        { align = "center", font_size = 11, title_color = C.red, disabled = snapshot.selected_preset == nil })
 end
 
 NPCLookStudioView._rebuild = function(self)
@@ -2310,9 +2014,11 @@ NPCLookStudioView._rebuild = function(self)
         return
     end
 
-    self:_apply_frame_mode(snapshot.inspect_mode)
-    self:_sync_transform_inputs(snapshot, not snapshot.inspect_mode)
-    self:_sync_opacity_input(snapshot, not snapshot.inspect_mode)
+    local character_screen = snapshot.studio_tab == "character"
+
+    self:_apply_frame_mode(snapshot.inspect_mode, character_screen)
+    self:_sync_transform_inputs(snapshot, not snapshot.inspect_mode and not character_screen)
+    self:_sync_opacity_input(snapshot, not snapshot.inspect_mode and not character_screen)
 
     local frame = self:_widget("frame")
     local frame_style = frame and frame.style
@@ -2332,13 +2038,14 @@ NPCLookStudioView._rebuild = function(self)
     local visual_panel_height = visual_row_count > 0
         and visual_row_count * VISUAL_ROW_H + (visual_row_count - 1) * VISUAL_ROW_GAP
         or VISUAL_PANEL_MIN_H
-    local visual_panel_y = VISUAL_PANEL_BOTTOM - visual_panel_height
+    local visual_panel_y = (snapshot.can_edit_extra_transform and VISUAL_PANEL_BOTTOM_TRANSFORM or VISUAL_PANEL_BOTTOM)
+        - visual_panel_height
 
     if type(frame_style) == "table" then
         local panel_style = frame_style.visual_panel
 
         if type(panel_style) == "table" then
-            panel_style.visible = visual_row_count > 0
+            panel_style.visible = visual_row_count > 0 and not character_screen
             panel_style.offset[1] = VISUAL_PANEL_X
             panel_style.offset[2] = visual_panel_y
             panel_style.size[1] = VISUAL_PANEL_W
@@ -2354,19 +2061,17 @@ NPCLookStudioView._rebuild = function(self)
     local preset_name_input = self:_widget("preset_name_input")
 
     if preset_name_input then
-        preset_name_input.visible = snapshot.studio_tab == "look" and snapshot.source_kind == "player"
+        preset_name_input.visible = snapshot.studio_tab == "look"
     end
 
     local search_input = self:_widget("search_input")
 
     if search_input then
-        search_input.visible = true
-
         local search_content = search_input.content
 
         if type(search_content) == "table" then
-            search_content.placeholder_text = snapshot.node_mode
-                and loc("ui_search_nodes_placeholder")
+            -- search_content.placeholder_text = character_screen and loc("ui_search_footsteps_placeholder")
+            search_content.placeholder_text = snapshot.node_mode and loc("ui_search_nodes_placeholder")
                 or loc("ui_search_placeholder")
         end
     end
@@ -2374,27 +2079,16 @@ NPCLookStudioView._rebuild = function(self)
     self:_text(loc("ui_studio_title"), PAD + 18, HEADER_CONTENT_Y, 196, 36, 27, C.gold)
 
     local studio_tabs = {
-        { tab = "look", label = loc("ui_tab_look") },
-        { tab = "meshes", label = loc("ui_tab_meshes") },
+        { tab = "look", label = loc("ui_tab_look"), selected = not character_screen },
+        { tab = "character", label = loc("ui_tab_character"), selected = character_screen },
     }
 
     for i = 1, #studio_tabs do
         local entry = studio_tabs[i]
 
-        self:_button(
-            entry.label,
-            "",
-            LEFT_X + 218 + (i - 1) * 98,
-            HEADER_Y + 11,
-            92,
-            34,
+        self:_button(entry.label, "", LEFT_X + 218 + (i - 1) * 118, HEADER_Y + 11, 112, 34,
             { kind = "studio_tab", tab = entry.tab },
-            {
-                selected = snapshot.studio_tab == entry.tab,
-                align = "center",
-                font_size = 12,
-            }
-        )
+            { selected = entry.selected, align = "center", font_size = 12 })
     end
 
     local dirty_text = snapshot.dirty_count > 0 and loc("ui_staged_changes", snapshot.dirty_count) or loc("ui_stage_matches")
@@ -2403,19 +2097,24 @@ NPCLookStudioView._rebuild = function(self)
     self:_text(dirty_text, RIGHT_X + 16, HEADER_CONTENT_Y, RIGHT_W - 112, 36, 21, dirty_color, "right")
     self:_button(loc("ui_close"), "", W - 96, HEADER_Y + 7, 52, 34, { kind = "_close" }, { align = "center", font_size = 18 })
 
-    -- Outfit column
+    if character_screen then
+        self:_rebuild_character_screen(snapshot)
+        self:_rebuild_bottom_bar(snapshot)
+
+        return
+    end
+
+    self:_rebuild_left_tabs(snapshot)
+
     if snapshot.studio_tab == "meshes" then
         self:_rebuild_mesh_column(snapshot)
     else
-        self:_rebuild_source_column(snapshot)
+        self:_rebuild_preset_column(snapshot)
     end
 
     -- Library column
-    self:_text(loc("ui_piece_library"), RIGHT_X + 16, TOP_Y + 14, RIGHT_W - 32, 28, 20, C.gold)
+    self:_rebuild_library_list(snapshot, loc("ui_piece_library"), snapshot.item_result_count, snapshot.item_page, snapshot.item_page_count, "item_page")
 
-    local library_status = loc("ui_results", snapshot.item_result_count)
-
-    self:_text(library_status, RIGHT_X + 200, TOP_Y + 14, 198, 28, 11, C.dim, "right")
     local library_modes = {
         { mode = "slot", label = loc("ui_mode_slot"), width = 46, font_size = 9 },
         { mode = "all", label = loc("ui_mode_all"), width = 38, font_size = 9 },
@@ -2447,34 +2146,7 @@ NPCLookStudioView._rebuild = function(self)
         mode_x = mode_x + entry.width + 4
     end
 
-    self:_button(
-        loc("ui_previous_page"),
-        "",
-        RIGHT_X + 322,
-        TOP_Y + 50,
-        22,
-        32,
-        { kind = "item_page", delta = -1 },
-        { align = "center", compact = true }
-    )
-    self:_text(loc("ui_page", snapshot.item_page, snapshot.item_page_count), RIGHT_X + 346, TOP_Y + 50, 28, 32, 10, C.dim, "center")
-    self:_button(
-        loc("ui_next_page"),
-        "",
-        RIGHT_X + 376,
-        TOP_Y + 50,
-        22,
-        32,
-        { kind = "item_page", delta = 1 },
-        { align = "center", compact = true }
-    )
-    self:_button(loc("ui_close"), "", RIGHT_X + 344, TOP_Y + 92, 54, 36, { kind = "_clear_search" }, {
-        align = "center",
-        font_size = 14,
-        disabled = snapshot.item_search == "",
-    })
-
-    local item_y = TOP_Y + 136
+    local item_y = LIBRARY_ROWS_Y
 
     if #(snapshot.items or {}) == 0 then
         self:_text(loc("ui_no_matching_pieces"), RIGHT_X + 14, item_y + 16, RIGHT_W - 28, 36, 15, C.dim, "center")
@@ -2722,7 +2394,8 @@ NPCLookStudioView._rebuild = function(self)
                 title_color = C.gold,
                 toggle_action = { kind = "type_asset_slot" },
                 toggle_label = "+",
-                toggle_enabled = snapshot.item_search ~= "",
+                toggle_enabled = snapshot.can_type_asset_slot,
+                toggle_disabled = not snapshot.can_type_asset_slot,
             }
         )
     elseif show_mask_controls then
@@ -2830,13 +2503,13 @@ NPCLookStudioView._rebuild = function(self)
     end
 
     -- Preview / staged slots
-    self:_text(loc("ui_character_preview"), CENTER_X + 18, PREVIEW_HEADER_Y + 10, 280, 34, 20, C.gold)
-    self:_text(loc("ui_selected_slot", tostring(snapshot.selected_slot_label)), CENTER_X + 300, PREVIEW_HEADER_Y + 10, 310, 34, 16, C.text)
+    self:_text(loc("ui_character_preview"), CENTER_X + 18, HEADER_Y + 10, 280, 34, 20, C.gold)
+    self:_text(loc("ui_selected_slot", tostring(snapshot.selected_slot_label)), CENTER_X + 300, HEADER_Y + 10, 310, 34, 16, C.text)
     self:_button(
         loc("ui_inspect"),
         "",
         CENTER_X + CENTER_W - 404,
-        PREVIEW_HEADER_Y + 11,
+        HEADER_Y + 11,
         86,
         30,
         { kind = "toggle_inspect" },
@@ -2850,7 +2523,7 @@ NPCLookStudioView._rebuild = function(self)
         loc("ui_camera_full"),
         "",
         CENTER_X + CENTER_W - 310,
-        PREVIEW_HEADER_Y + 11,
+        HEADER_Y + 11,
         64,
         30,
         { kind = "_camera", camera = "full" },
@@ -2864,7 +2537,7 @@ NPCLookStudioView._rebuild = function(self)
         loc("ui_camera_head"),
         "",
         CENTER_X + CENTER_W - 240,
-        PREVIEW_HEADER_Y + 11,
+        HEADER_Y + 11,
         64,
         30,
         { kind = "_camera", camera = "head" },
@@ -2878,7 +2551,7 @@ NPCLookStudioView._rebuild = function(self)
         loc("ui_camera_torso"),
         "",
         CENTER_X + CENTER_W - 170,
-        PREVIEW_HEADER_Y + 11,
+        HEADER_Y + 11,
         64,
         30,
         { kind = "_camera", camera = "torso" },
@@ -2892,7 +2565,7 @@ NPCLookStudioView._rebuild = function(self)
         loc("ui_camera_legs"),
         "",
         CENTER_X + CENTER_W - 100,
-        PREVIEW_HEADER_Y + 11,
+        HEADER_Y + 11,
         64,
         30,
         { kind = "_camera", camera = "legs" },
@@ -2964,6 +2637,31 @@ NPCLookStudioView._rebuild = function(self)
                 end
             end
         end
+
+        -- The first slot page fills this corner with slot buttons
+        if snapshot.can_use_gizmo and snapshot.slot_page > 1 then
+            local pivot = snapshot.selected_extra_transform.pivot
+
+            for i = 1, #GIZMO_MODES do
+                local entry = GIZMO_MODES[i]
+
+                self:_button(loc(entry.label), "", CENTER_X + 8 + (i - 1) * 56, 797, 52, 24,
+                    { kind = "gizmo_mode", mode = entry.mode },
+                    { align = "center", compact = true, font_size = 8, selected = snapshot.gizmo_mode == entry.mode })
+            end
+
+            self:_button(pivot and "X" or "", "", CENTER_X + 8, 827, 24, 24,
+                { kind = "toggle_extra_pivot" },
+                { align = "center", compact = true, font_size = 11, selected = pivot })
+            self:_text(loc("ui_extra_item_pivot"), CENTER_X + 38, 827, 130, 24, 9, pivot and C.gold or C.dim, "left")
+
+            local gizmos = snapshot.gizmos_visible
+
+            self:_button(gizmos and "X" or "", "", CENTER_X + 8, 857, 24, 24,
+                { kind = "toggle_gizmos" },
+                { align = "center", compact = true, font_size = 11, selected = gizmos })
+            self:_text(loc("ui_gizmos"), CENTER_X + 38, 857, 130, 24, 9, gizmos and C.gold or C.dim, "left")
+        end
     end
     self:_text(loc("ui_opacity_label"), VISUAL_PANEL_X - 186, 895, 96, 30, 10, C.dim, "right")
 
@@ -2997,15 +2695,6 @@ NPCLookStudioView._rebuild = function(self)
             { align = "center", compact = true, font_size = 11, selected = xyz_scale })
         self:_text(loc("ui_extra_xyz_scale"), CENTER_X + CENTER_W - 252, 834, 120, 24, 9,
             xyz_scale and C.gold or C.dim, "left")
-    end
-
-    if snapshot.can_toggle_extra_first_person_animation then
-        local animation_enabled = snapshot.selected_extra_transform.animate_first_person == true
-        self:_button(animation_enabled and "X" or "", "", CENTER_X + CENTER_W - 150, 804, 24, 24,
-            { kind = "toggle_extra_first_person_animation" },
-            { align = "center", compact = true, font_size = 11, selected = animation_enabled })
-        self:_text(loc("ui_extra_animate_first_person"), CENTER_X + CENTER_W - 120, 804, 120, 24, 8,
-            animation_enabled and C.gold or C.dim, "left")
     end
 
     if snapshot.can_toggle_extra_first_person then
@@ -3051,7 +2740,11 @@ NPCLookStudioView._rebuild = function(self)
         }
     )
 
-    -- Bottom bar
+    self:_rebuild_bottom_bar(snapshot)
+end
+
+-- Undo, apply and the look code; the same on every screen
+NPCLookStudioView._rebuild_bottom_bar = function(self, snapshot)
     local by = FOOTER_Y + 18
 
     self:_button(
@@ -3161,56 +2854,36 @@ NPCLookStudioView._rebuild = function(self)
         { kind = "copy_code" },
         { align = "center", font_size = 11 }
     )
-    self:_text(loc("ui_look_code_help"), PAD + 1572, FOOTER_Y + 65, 300, 32, 11, C.dim, "right")
     self:_rebuild_preset_confirmation()
 end
 
+-- A failed snapshot keeps the last one on screen; the first one has to succeed
 NPCLookStudioView._refresh_snapshot = function(self)
     local api = self:_api()
 
-    if not api or type(api.snapshot) ~= "function" then
-        self._snapshot = normalize_snapshot(self._snapshot)
-        self._snapshot.feedback = loc("error_bridge_not_ready")
+    if not api.available() then
         return false, loc("error_snapshot_bridge")
     end
 
-    if type(api.available) == "function" then
-        local available_ok, available = pcall(api.available)
+    local snapshot, err = api.snapshot()
 
-        if available_ok and available ~= true then
-            util.report_once(self, "_last_snapshot_error", nil)
-            self._snapshot = normalize_snapshot(self._snapshot)
-            return false, loc("error_snapshot_bridge")
-        end
-    end
-
-    if type(api.closing) == "function" then
-        local closing_ok, closing = pcall(api.closing)
-
-        if closing_ok and closing == true then
-            util.report_once(self, "_last_snapshot_error", nil)
-            self._snapshot = normalize_snapshot(self._snapshot)
-            return false, loc("error_snapshot_bridge")
-        end
-    end
-
-    -- This can race MasterItems refreshing after a character swap.
-    local ok, snapshot_or_error, returned_error = pcall(api.snapshot)
-
-    if not ok or type(snapshot_or_error) ~= "table" then
-        local message = tostring(returned_error or snapshot_or_error or "Snapshot returned no data")
-        self._snapshot = normalize_snapshot(self._snapshot)
-        self._snapshot.feedback = loc("feedback_snapshot_failed", message)
+    if not snapshot then
+        local message = tostring(err)
 
         util.report_once(self, "_last_snapshot_error", message, function()
-            mod:error("Studio snapshot failed")
+            mod:error("Studio snapshot failed: %s", message)
         end)
+
+        if not self._snapshot then
+            error(message)
+        end
+
+        self._snapshot.feedback = loc("feedback_snapshot_failed", message)
 
         return false, message
     end
 
     util.report_once(self, "_last_snapshot_error", nil)
-    local snapshot = normalize_snapshot(snapshot_or_error)
     self._snapshot = snapshot
 
     local search_content = self:_input_content("search_input")
@@ -3230,25 +2903,11 @@ NPCLookStudioView.on_enter = function(self)
     local ok, err = xpcall(function()
         local api = self:_api()
 
-        if not api or type(api.snapshot) ~= "function" then
-            error("Snapshot bridge unavailable")
+        if not api.active() and not api.begin(self._preview_player) then
+            error("Session setup was refused")
         end
 
-        local active = type(api.active) == "function" and api.active()
-
-        if not active then
-            if type(api.begin) ~= "function" then
-                error("Session bridge unavailable")
-            end
-
-            local begin_ok = api.begin(self._preview_player)
-
-            if not begin_ok then
-                error("Session setup was refused")
-            end
-        end
-
-        if type(api.attach_view) ~= "function" or api.attach_view(VIEW_NAME) ~= true then
+        if not api.attach_view(VIEW_NAME) then
             error("Studio session ownership unavailable")
         end
 
@@ -3267,26 +2926,12 @@ end
 NPCLookStudioView.update = function(self, dt, t, input_service)
     local api = self:_api()
 
-    if api and type(api.set_preview_input) == "function" then
-        local input_ok, input_error = pcall(
-            api.set_preview_input,
-            self._snapshot and self._snapshot.inspect_mode and input_service or nil
-        )
-
-        util.report_once(
-            self,
-            "_preview_input_bridge_error",
-            not input_ok and tostring(input_error) or nil,
-            function(message)
-                mod:error("Studio preview input bridge failed: %s", message)
-            end
-        )
-    end
+    api.set_preview_input(input_service, self:_pointer_over_ui())
 
     local search_content = self:_input_content("search_input")
     local look_code_content = self:_input_content("look_code_input")
     local preset_name_content = self:_input_content("preset_name_input")
-    local opacity_content = self:_input_content("opacity_input")
+    local opacity_content = self:_focused_opacity_input()
     local pressed_global
 
     if self:_input_was_pressed(search_content) then
@@ -3386,6 +3031,14 @@ NPCLookStudioView.update = function(self, dt, t, input_service)
         self:_rebuild_safe()
     end
 
+    local report_revision = api.report_revision()
+
+    if report_revision and report_revision ~= self._report_revision then
+        self._report_revision = report_revision
+        self:_refresh_snapshot()
+        self:_rebuild_safe()
+    end
+
     if self._ui_failed
         and self._rebuild_retry.attempts < util.RETRY_LIMIT
         and util.retry_due(self._rebuild_retry, dt) then
@@ -3429,8 +3082,7 @@ NPCLookStudioView.update = function(self, dt, t, input_service)
             self:_refresh_snapshot()
             self:_rebuild_safe()
             return NPCLookStudioView.super.update(self, dt, t, input_service)
-        elseif preset_name_content and preset_name_content.is_writing
-            and self._snapshot and self._snapshot.source_kind == "player" then
+        elseif preset_name_content and preset_name_content.is_writing then
             local name = tostring(preset_name_content.input_text or "")
 
             self:_deactivate_input(preset_name_content)
@@ -3476,7 +3128,7 @@ NPCLookStudioView.update = function(self, dt, t, input_service)
             self:_refresh_snapshot()
             self:_rebuild_safe()
         else
-            close_view_safely(VIEW_NAME)
+            close_view(VIEW_NAME)
         end
 
         return NPCLookStudioView.super.update(self, dt, t, input_service)
@@ -3543,7 +3195,7 @@ NPCLookStudioView.update = function(self, dt, t, input_service)
             self:_refresh_snapshot()
             self:_rebuild_safe()
         elseif clicked.kind == "_close" then
-            close_view_safely(VIEW_NAME)
+            close_view(VIEW_NAME)
         elseif clicked.kind == "_load_code" then
             self:_submit_look_code(api)
             self:_refresh_snapshot()
@@ -3568,15 +3220,15 @@ NPCLookStudioView.update = function(self, dt, t, input_service)
             }, name)
             self:_rebuild_safe()
         elseif clicked.kind == "delete_player_preset" then
-            local name = self._snapshot and self._snapshot.selected_source or ""
+            local name = self._snapshot and self._snapshot.selected_preset or ""
 
             self:_open_preset_confirmation(clicked, name)
             self:_rebuild_safe()
         else
             self:_dispatch_action(api, clicked)
 
-            if clicked.kind == "select_source" and self._snapshot and self._snapshot.source_kind == "player" then
-                self:_set_input_text("preset_name_input", clicked.source, true)
+            if clicked.kind == "select_preset" then
+                self:_set_input_text("preset_name_input", clicked.preset, true)
             end
 
             self:_refresh_snapshot()
@@ -3627,45 +3279,31 @@ NPCLookStudioView.draw = function(self, dt, t, input_service, layer)
 end
 
 NPCLookStudioView.on_exit = function(self)
+    -- Exit runs during game state changes too, so one failed step must not stop the rest
     local function cleanup(label, fn, ...)
-        if type(fn) ~= "function" then
-            return true
-        end
-
         local ok, err = pcall(fn, ...)
 
         if not ok then
-            mod:warning("Studio cleanup failed (%s): %s", tostring(label), tostring(err))
+            mod:warning("Studio cleanup failed (%s): %s", label, tostring(err))
         end
-
-        return ok
     end
 
     local api = self:_api()
 
-    if api then
-        cleanup("release preview input", api.set_preview_input, nil)
+    cleanup("release preview input", api.set_preview_input, nil)
 
-        if self._session_attached then
-            cleanup("detach studio session", api.detach_view, VIEW_NAME)
-            self._session_attached = false
-        end
+    if self._session_attached then
+        cleanup("detach studio session", api.detach_view, VIEW_NAME)
+        self._session_attached = false
     end
 
     local ui_manager = Managers.ui
-    local preview_name = self._context and self._context.preview_view_name or PREVIEW_VIEW_NAME
 
-    if ui_manager and preview_name and type(ui_manager.view_active) == "function" then
-        local ok, active = pcall(ui_manager.view_active, ui_manager, preview_name)
-
-        if ok and active then
-            cleanup("close preview", ui_manager.close_view, ui_manager, preview_name)
-        end
+    if ui_manager and ui_manager:view_active(PREVIEW_VIEW_NAME) then
+        cleanup("close preview", ui_manager.close_view, ui_manager, PREVIEW_VIEW_NAME)
     end
 
-    if api then
-        cleanup("finish session", api.finish)
-    end
+    cleanup("finish session", api.finish)
 
     NPCLookStudioView.super.on_exit(self)
 end

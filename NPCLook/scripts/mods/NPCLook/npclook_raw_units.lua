@@ -1,9 +1,4 @@
 local mod = get_mod("NPCLook")
-local shared_runtime = rawget(mod, "npclook_raw_units_runtime")
-
-if type(shared_runtime) == "table" then
-    return shared_runtime
-end
 
 local RawUnits = {}
 
@@ -53,7 +48,6 @@ local CATEGORY_LABELS = {
 }
 
 local registry = {}
-local overlay_fallbacks = {}
 local state = {
     registry_revision = 0,
     definitions = {},
@@ -87,25 +81,18 @@ local function resource_loader(force_refresh)
     state.resource_loader_checked = true
     state.resource_loader_retry_count = 0
 
-    local get_mod_function = rawget(_G, "get_mod")
+    local value = get_mod("ResourceLoader")
     local loader
     local err
 
-    if type(get_mod_function) ~= "function" then
-        err = "Darktide Mod Framework is unavailable"
+    if type(value) ~= "table" then
+        err = "ResourceLoader is not installed or did not load first"
+    elseif type(value.is_api_compatible) ~= "function" or not value.is_api_compatible(REQUIRED_RESOURCE_LOADER_API) then
+        err = "ResourceLoader API v1 is required"
+    elseif type(value.visit) ~= "function" or type(value.resolve) ~= "function" then
+        err = "ResourceLoader 1.1 or newer is required"
     else
-        local ok, value = pcall(get_mod_function, "ResourceLoader")
-
-        if not ok or type(value) ~= "table" then
-            err = "ResourceLoader is not installed or did not load first"
-        elseif type(value.is_api_compatible) ~= "function"
-            or not value.is_api_compatible(REQUIRED_RESOURCE_LOADER_API) then
-            err = "ResourceLoader API v1 is required"
-        elseif type(value.visit) ~= "function" or type(value.resolve) ~= "function" then
-            err = "ResourceLoader 1.1 or newer is required"
-        else
-            loader = value
-        end
+        loader = value
     end
 
     state.resource_loader = loader
@@ -113,6 +100,8 @@ local function resource_loader(force_refresh)
 
     return loader, err
 end
+
+RawUnits.resource_loader = resource_loader
 
 local function normalize_path(value)
     if type(value) ~= "string" then
@@ -202,12 +191,7 @@ local function load_variant_metadata()
         return state.variant_metadata
     end
 
-    local ok, variants = pcall(mod.io_dofile, mod, VARIANTS_PATH)
-    if not ok or type(variants) ~= "table" then
-        state.variant_metadata = {}
-    else
-        state.variant_metadata = variants
-    end
+    state.variant_metadata = mod:io_dofile(VARIANTS_PATH)
 
     return state.variant_metadata
 end
@@ -582,23 +566,6 @@ function RawUnits.catalog_entries()
     return entries
 end
 
-function RawUnits.ensure_ready(value, package_ready)
-    local resource = resource_from(value)
-    if not valid_resource(resource) then
-        return false, "Invalid raw unit resource", false
-    elseif not RawUnits.available() then
-        return false, RawUnits.unavailable_reason(), false
-    end
-
-    local package_name = RawUnits.package_name(resource)
-
-    if type(package_name) == "string" and package_name ~= "" and package_ready ~= true then
-        return false, "Unit package is still loading: " .. package_name, true
-    end
-
-    return true, nil, false
-end
-
 function RawUnits.refresh(value)
     local resource = resource_from(value)
     if type(value) == "table" and rawget(value, "npclook_raw_definition") == true
@@ -668,14 +635,7 @@ function RawUnits.package_loadable(package_name)
         return cached
     end
 
-    local application = rawget(_G, "Application")
-    local can_get_resource = application and application.can_get_resource
-    local loadable = true
-
-    if type(can_get_resource) == "function" then
-        local ok, result = pcall(can_get_resource, "package", package_name)
-        loadable = not ok or result ~= false
-    end
+    local loadable = Application.can_get_resource("package", package_name)
 
     state.package_loadable[package_name] = loadable
 
@@ -766,41 +726,12 @@ function RawUnits.clone_variant_map(values)
     return result
 end
 
-function RawUnits.same_variant_maps(left, right)
-    local seen = {}
+local unit_set_visibility = Unit.set_visibility
+local unit_has_visibility_group = Unit.has_visibility_group
+local unit_num_meshes = Unit.num_meshes
+local unit_set_mesh_visibility = Unit.set_mesh_visibility
 
-    for slot_name, value in pairs(type(left) == "table" and left or {}) do
-        seen[slot_name] = true
-        if RawUnits.variant_signature(value) ~= RawUnits.variant_signature(type(right) == "table" and right[slot_name]) then
-            return false
-        end
-    end
-
-    for slot_name, value in pairs(type(right) == "table" and right or {}) do
-        if not seen[slot_name] and RawUnits.variant_signature(value) ~= RawUnits.variant_signature(nil) then
-            return false
-        end
-    end
-
-    return true
-end
-
-local unit_api = rawget(_G, "Unit") or {}
-local unit_alive = unit_api.alive
-local unit_set_visibility = unit_api.set_visibility
-local unit_has_visibility_group = unit_api.has_visibility_group
-local unit_num_meshes = unit_api.num_meshes
-local unit_set_mesh_visibility = unit_api.set_mesh_visibility
-
-local function safe_unit_alive(unit)
-    if not unit or type(unit_alive) ~= "function" then
-        return false
-    end
-
-    local ok, alive = pcall(unit_alive, unit)
-
-    return ok and alive == true
-end
+local safe_unit_alive = mod.npclook_module("npclook_util").safe_unit_alive
 
 local function visit_visual_units(root_unit, attachment_map, callback)
     local seen = {}
@@ -829,44 +760,25 @@ end
 local function set_group(root_unit, attachment_map, name, visible, mesh_indices)
     local applied_named_group = false
 
-    if type(unit_set_visibility) == "function" and type(name) == "string" and name ~= "" then
+    if type(name) == "string" and name ~= "" then
         visit_visual_units(root_unit, attachment_map, function(unit)
-            local has_group = true
-
-            if type(unit_has_visibility_group) == "function" then
-                local ok_has, result = pcall(unit_has_visibility_group, unit, name)
-                has_group = ok_has and result == true
-            end
-
-            if has_group then
-                local ok_set = pcall(unit_set_visibility, unit, name, visible == true)
-                applied_named_group = applied_named_group or ok_set
+            if unit_has_visibility_group(unit, name) then
+                unit_set_visibility(unit, name, visible == true)
+                applied_named_group = true
             end
         end)
     end
 
-    -- Mesh fallback is root-only.
+    -- Mesh fallback is root-only
     if not applied_named_group and safe_unit_alive(root_unit) then
-        local mesh_count
-
-        if type(unit_num_meshes) == "function" then
-            local ok_count, count = pcall(unit_num_meshes, root_unit)
-            mesh_count = ok_count and tonumber(count) or nil
-        end
+        local mesh_count = unit_num_meshes(root_unit)
 
         for i = 1, #(mesh_indices or {}) do
             local mesh_index = tonumber(mesh_indices[i])
 
-            if type(unit_set_mesh_visibility) == "function"
-                and mesh_index and mesh_index >= 1
-                and (not mesh_count or mesh_index <= mesh_count) then
-                local ok_set = pcall(
-                    unit_set_mesh_visibility,
-                    root_unit,
-                    mesh_index,
-                    visible == true
-                )
-                applied_named_group = applied_named_group or ok_set
+            if mesh_index and mesh_index >= 1 and mesh_index <= mesh_count then
+                unit_set_mesh_visibility(root_unit, mesh_index, visible == true)
+                applied_named_group = true
             end
         end
     end
@@ -923,24 +835,11 @@ function RawUnits.apply_variants(item, root_unit, attachment_map, explicit_state
     return changed
 end
 
-function RawUnits.force_overlay_spawn(item)
-    local resource = type(item) == "table" and normalize_resource(item.name or item.base_unit)
+-- Props have no skeleton to follow, they hang rigidly from a node like a moved extra
+function RawUnits.is_prop(item)
+    local category = type(item) == "table" and item.npclook_raw_unit == true and tostring(item.npclook_raw_category or "")
 
-    if resource then
-        overlay_fallbacks[resource] = true
-    end
-end
-
-function RawUnits.use_overlay_spawn(item)
-    if type(item) ~= "table" or item.npclook_raw_unit ~= true then
-        return false
-    end
-
-    local resource = normalize_resource(item.name or item.base_unit)
-    local category = tostring(item.npclook_raw_category or "")
-
-    return overlay_fallbacks[resource] == true
-        or category ~= "characters" and category ~= "weapons"
+    return category and category ~= "characters" and category ~= "weapons" or false
 end
 
 function RawUnits.apply_variants_to_slot(slot, item)
@@ -989,6 +888,5 @@ function RawUnits.release_all()
     state.metadata_cache = {}
 end
 
-rawset(mod, "npclook_raw_units_runtime", RawUnits)
 
 return RawUnits

@@ -1,5 +1,5 @@
 local mod = get_mod("NPCLook")
-local util = mod:io_dofile("NPCLook/scripts/mods/NPCLook/npclook_util")
+local util = mod.npclook_module("npclook_util")
 local ItemPackage = require("scripts/foundation/managers/package/utilities/item_package")
 
 -- Every load goes through a lease, released once nothing made from it is left
@@ -21,7 +21,12 @@ if type(state) ~= "table" then
 end
 
 -- ItemPackage only reads these from the master items, not our edited copies
-local ITEM_LIST_FIELDS = { "material_override_items", "npclook_combined_material_overrides", "deform_override_items" }
+local ITEM_LIST_FIELDS = {
+    "material_override_items",
+    "npclook_combined_material_overrides",
+    "deform_override_items",
+    "npclook_body_deform_items",
+}
 local MASK_ITEM_FIELDS = {
     "mask_hair_item",
     "mask_facial_hair_item",
@@ -116,12 +121,6 @@ function Packages.item_dependencies(item, definitions, mission)
     return package_names
 end
 
-local function unit_world(unit)
-    local ok, world = pcall(Unit.world, unit)
-
-    return ok and world or nil
-end
-
 function Packages.acquire(package_names, label)
     local package_manager = Managers.package
 
@@ -201,7 +200,7 @@ function Packages.bind(lease, units)
             lease.units[#lease.units + 1] = unit
 
             if not lease.world then
-                local world = unit_world(unit)
+                local world = Unit.world(unit)
                 local world_manager = Managers.world
 
                 lease.world = world
@@ -252,7 +251,7 @@ local function release(lease)
     end
 
     for i = #lease.load_ids, 1, -1 do
-        pcall(package_manager.release, package_manager, lease.load_ids[i])
+        package_manager:release(lease.load_ids[i])
         lease.load_ids[i] = nil
     end
 end

@@ -1,0 +1,133 @@
+-- local mod = get_mod("NPCLook")
+-- local RAW_UNITS = mod.npclook_module("npclook_raw_units")
+-- local PlayerCharacterSoundEventAliases = require("scripts/settings/sound/player_character_sound_event_aliases")
+-- local Breeds = require("scripts/settings/breed/breeds")
+--
+-- local Footsteps = {}
+--
+-- local HUSK_SUFFIX = "_husk"
+-- local ALIASES = { footstep_left = true, footstep_right = true }
+-- local library
+--
+-- local function has_package(name)
+--     return Application.can_get_resource("package", name)
+-- end
+--
+-- -- The package an event loads with, usually one of its own name; nil when the game cannot load it
+-- local function event_package(event)
+--     if has_package(event) then
+--         return event
+--     end
+--
+--     local loader = RAW_UNITS.resource_loader()
+--     local resource = loader and loader.resolve("wwise_event", event)
+--
+--     return resource and resource.package_name or nil
+-- end
+--
+-- local function each_event(value, callback)
+--     if type(value) == "string" then
+--         callback(value)
+--     elseif type(value) == "table" then
+--         for _, child in pairs(value) do
+--             each_event(child, callback)
+--         end
+--     end
+-- end
+--
+-- local function build_library()
+--     local entries, by_event = {}, {}
+--
+--     local function add(event)
+--         if by_event[event] or string.sub(event, 1, 6) ~= "wwise/" or string.sub(event, -#HUSK_SUFFIX) == HUSK_SUFFIX
+--             or not event_package(event) then
+--             return by_event[event]
+--         end
+--
+--         local entry = { event = event, users = {} }
+--
+--         by_event[event] = entry
+--         entries[#entries + 1] = entry
+--
+--         return entry
+--     end
+--
+--     local loader = RAW_UNITS.resource_loader()
+--
+--     if loader then
+--         loader.visit("wwise_event", function(event)
+--             if string.find(event, "footstep", 1, true) then
+--                 add(event)
+--             end
+--         end, { named_only = true, loadable_only = true, retain_chunks = false })
+--     end
+--
+--     for alias, config in pairs(PlayerCharacterSoundEventAliases) do
+--         if string.find(alias, "footstep", 1, true) then
+--             each_event(config.events, add)
+--         end
+--     end
+--
+--     for _, breed in pairs(Breeds) do
+--         for name, value in pairs(breed.sounds and breed.sounds.events or {}) do
+--             if string.find(name, "footstep", 1, true) then
+--                 each_event(value, function(event)
+--                     local entry = add(event)
+--
+--                     if entry and breed.display_name then
+--                         entry.users[Localize(breed.display_name)] = true
+--                     end
+--                 end)
+--             end
+--         end
+--     end
+--
+--     for _, entry in ipairs(entries) do
+--         local group, name = string.match(entry.event, "([^/]+)/([^/]+)$")
+--         local users = table.keys(entry.users)
+--
+--         table.sort(users)
+--
+--         entry.label = string.upper((string.gsub(string.gsub(name, "^play_", ""), "_", " ")))
+--         entry.sub = #users > 0 and table.concat(users, ", ") or string.upper(group)
+--         entry.search_text = string.lower(table.concat({ entry.event, entry.label, entry.sub }, " "))
+--     end
+--
+--     table.sort(entries, function(left, right)
+--         return left.label < right.label
+--     end)
+--
+--     return entries
+-- end
+--
+-- -- event, label, sub and search text, sorted by label
+-- function Footsteps.library()
+--     library = library or build_library()
+--
+--     return library
+-- end
+--
+-- function Footsteps.normalize(value)
+--     return type(value) == "string" and string.match(value, "^wwise/[%w_/]+$") and event_package(value) and value or nil
+-- end
+--
+-- -- Third person on characters that are not the local player plays the husk event when there is one
+-- function Footsteps.has_husk_event(event)
+--     return has_package(event .. HUSK_SUFFIX)
+-- end
+--
+-- function Footsteps.packages(event)
+--     local packages = { event_package(event) }
+--
+--     if Footsteps.has_husk_event(event) then
+--         packages[#packages + 1] = event .. HUSK_SUFFIX
+--     end
+--
+--     return packages
+-- end
+--
+-- function Footsteps.is_footstep(sound_alias)
+--     return ALIASES[sound_alias] == true
+-- end
+--
+-- return Footsteps

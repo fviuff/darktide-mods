@@ -124,20 +124,10 @@ return {
         ru = "отсутствует предмет: %s",
         ["zh-cn"] = "缺失物品：%s",
     },
-    error_missing_item_slot = {
-        en = "%s: missing item %s",
-        ru = "%s: отсутствует предмет %s",
-        ["zh-cn"] = "槽位%s：缺少物品 %s",
-    },
     error_no_local_player = {
         en = "No local player",
         ru = "Нет локального игрока",
         ["zh-cn"] = "不存在本地玩家实体",
-    },
-    error_outfit_no_pieces = {
-        en = "outfit has no usable pieces",
-        ru = "в наряде нет полезных частей",
-        ["zh-cn"] = "该套装不含可用部件",
     },
     error_should_empty = {
         en = "%s should be empty",
@@ -190,9 +180,7 @@ return {
         ["zh-cn"] = "镜头视角已重置",
     },
     feedback_clipboard_unavailable = {
-        en = "Clipboard unavailable. Use /npclook_me after applying.",
-        ru = "Буфер обмена недоступен. Используйте /npclook_me после применения.",
-        ["zh-cn"] = "剪贴板不可用，应用外观后可执行 /npclook_me 获取代码。",
+        en = "Clipboard unavailable",
     },
     feedback_empty_slot = {
         en = "Slot left empty",
@@ -203,11 +191,6 @@ return {
         en = "Look code copied",
         ru = "Код образа скопирован",
         ["zh-cn"] = "外观代码已复制",
-    },
-    feedback_export_failed = {
-        en = "Export failed: %s",
-        ru = "Ошибка экспорта: %s",
-        ["zh-cn"] = "导出失败：%s",
     },
     feedback_full_hide = {
         en = "All slots hidden",
@@ -228,11 +211,6 @@ return {
         en = "Loaded %d entries from the look code",
         ru = "Загружено %d записей из кода образа",
         ["zh-cn"] = "从外观代码载入 %d 项配置",
-    },
-    feedback_initial = {
-        en = "Choose a slot and a piece, then apply your look.",
-        ru = "Выберите слот и деталь, затем примените образ.",
-        ["zh-cn"] = "选择槽位与部件，随后应用外观配置。",
     },
     feedback_inspect_off = {
         en = "Back to the Studio",
@@ -319,50 +297,15 @@ return {
         ru = "Сначала выберите деталь",
         ["zh-cn"] = "请先选择部件",
     },
-    feedback_select_source = {
-        en = "Select an outfit source first",
-        ru = "Сначала выберите источник наряда",
-        ["zh-cn"] = "请先选择套装来源",
-    },
     feedback_selected_item = {
         en = "Selected %s",
         ru = "Выбрано %s",
         ["zh-cn"] = "已选中：%s",
     },
-    feedback_selected_source = {
-        en = "Outfit: %s",
-        ru = "Наряд: %s",
-        ["zh-cn"] = "套装：%s",
-    },
     feedback_snapshot_failed = {
         en = "Snapshot failed: %s",
         ru = "Ошибка создания снимка: %s",
         ["zh-cn"] = "生成快照失败：%s",
-    },
-    feedback_source_layered = {
-        en = "Outfit added to the current look",
-        ru = "Наряд добавлен к текущему образу",
-        ["zh-cn"] = "套装叠加至当前外观",
-    },
-    feedback_source_preview_add = {
-        en = "Previewing the outfit added to the current look",
-        ru = "Предпросмотр наряда, добавленного к текущему образу",
-        ["zh-cn"] = "预览叠加当前外观后的套装效果",
-    },
-    feedback_source_preview_clear = {
-        en = "Outfit preview cleared",
-        ru = "Предпросмотр наряда очищен",
-        ["zh-cn"] = "套装预览已清空",
-    },
-    feedback_source_preview_replace = {
-        en = "Previewing the outfit on its own",
-        ru = "Предпросмотр только наряда",
-        ["zh-cn"] = "单独预览该套装",
-    },
-    feedback_source_replaced = {
-        en = "Outfit loaded",
-        ru = "Наряд загружен",
-        ["zh-cn"] = "套装载入完成",
     },
     feedback_undo = {
         en = "Undone",
@@ -384,25 +327,10 @@ return {
         ru = "СКРЫТО",
         ["zh-cn"] = "隐藏",
     },
-    generic_item = {
-        en = "ITEM",
-        ru = "ПРЕДМЕТ",
-        ["zh-cn"] = "物品",
-    },
     generic_none = {
         en = "NONE",
         ru = "НЕТ",
         ["zh-cn"] = "无",
-    },
-    generic_slot = {
-        en = "SLOT",
-        ru = "СЛОТ",
-        ["zh-cn"] = "槽位",
-    },
-    generic_source = {
-        en = "OUTFIT",
-        ru = "НАРЯД",
-        ["zh-cn"] = "套装",
     },
     generic_unknown = {
         en = "unknown",
@@ -415,9 +343,7 @@ return {
         ["zh-cn"] = "未知错误",
     },
     mod_description = {
-        en = "Equip and search for any item. Preview NPC outfits, mix individual pieces, hide or replace slots, and share presets with importable codes. Use /npclook_ui to open ui.",
-        ru = "NPC Look - Экипируйте и ищите любые предметы. Просматривайте наряды НИП, смешивайте отдельные части, скрывайте или заменяйте слоты, делитесь пресетами через импортируемые коды. Используйте /npclook_ui для открытия интерфейса.",
-        ["zh-cn"] = "穿戴、搜索任意物品，预览NPC外观，自由搭配部件，隐藏或替换槽位，使用可导入代码分享外观预设。输入 /npclook_ui 打开界面。",
+        en = "Equip and search for any item. Mix individual pieces, hide or replace slots, and share presets with importable codes. Use /npclook_ui to open ui.",
     },
     mod_name = {
         en = "NPC Look",
@@ -599,10 +525,8 @@ return {
         ru = "Базовая единица: %s",
         ["zh-cn"] = "基础模型：%s",
     },
-    ui_details_hide_ignored = {
-        en = "Authored hide rules are ignored by NPCLook",
-        ru = "Авторские правила скрытия игнорируются NPCLook",
-        ["zh-cn"] = "模组将忽略物品自带的隐藏规则",
+    ui_details_hide_slots = {
+        en = "Hides: %s",
     },
     ui_details_select_piece = {
         en = "Select a piece to preview it.",
@@ -618,11 +542,6 @@ return {
         en = "EMPTY SLOT",
         ru = "ПУСТОЙ СЛОТ",
         ["zh-cn"] = "空槽位",
-    },
-    ui_error_hint = {
-        en = "Press Esc to close. The error is also written to the console.",
-        ru = "Нажмите Esc для закрытия. Ошибка также записана в консоль.",
-        ["zh-cn"] = "按Esc关闭窗口，错误信息同时输出至控制台。",
     },
     ui_full_hide = {
         en = "HIDE ALL",
@@ -649,11 +568,6 @@ return {
         ru = "ОСМОТР",
         ["zh-cn"] = "物品检视",
     },
-    ui_layer_stage = {
-        en = "LAYER",
-        ru = "НАЛОЖИТЬ",
-        ["zh-cn"] = "叠加预览",
-    },
     ui_load_stage = {
         en = "LOAD CODE",
         ru = "ЗАГРУЗИТЬ КОД",
@@ -663,11 +577,6 @@ return {
         en = "LOOK CODE",
         ru = "КОД ОБРАЗА",
         ["zh-cn"] = "外观代码",
-    },
-    ui_look_code_help = {
-        en = "Use /npclook_me after applying",
-        ru = "Используйте /npclook_me после применения",
-        ["zh-cn"] = "应用外观后可使用 /npclook_me 获取代码",
     },
     ui_look_code_placeholder = {
         en = "PASTE NPCL LOOK CODE",
@@ -699,16 +608,6 @@ return {
         ru = "НЕТ ПОДХОДЯЩИХ ДЕТАЛЕЙ",
         ["zh-cn"] = "无匹配部件",
     },
-    ui_npc_families = {
-        en = "NPC OUTFITS",
-        ru = "НАРЯДЫ NPC",
-        ["zh-cn"] = "NPC套装",
-    },
-    ui_outfit_sources = {
-        en = "OUTFITS",
-        ru = "НАРЯДЫ",
-        ["zh-cn"] = "套装列表",
-    },
     ui_page = {
         en = "%d/%d",
         ru = "%d/%d",
@@ -718,21 +617,6 @@ return {
         en = "PIECE LIBRARY",
         ru = "БИБЛИОТЕКА ДЕТАЛЕЙ",
         ["zh-cn"] = "部件库",
-    },
-    ui_presets = {
-        en = "PRESETS",
-        ru = "ПРЕСЕТЫ",
-        ["zh-cn"] = "预设",
-    },
-    ui_preview_layer = {
-        en = "PREVIEW LAYER",
-        ru = "ПРЕДПРОСМОТР СЛОЯ",
-        ["zh-cn"] = "叠加预览",
-    },
-    ui_preview_replace = {
-        en = "PREVIEW REPLACE",
-        ru = "ПРЕДПРОСМОТР ЗАМЕНЫ",
-        ["zh-cn"] = "替换预览",
     },
     ui_previewing = {
         en = "PREVIEWING",
@@ -758,11 +642,6 @@ return {
         en = "REAPPLY",
         ru = "ПРИМЕНИТЬ ЗАНОВО",
         ["zh-cn"] = "重新应用",
-    },
-    ui_replace_stage = {
-        en = "REPLACE",
-        ru = "ЗАМЕНИТЬ",
-        ["zh-cn"] = "替换",
     },
     ui_reset_camera = {
         en = "RESET CAMERA",
@@ -804,6 +683,9 @@ return {
         ru = "ПОИСК УЗЛОВ",
         ["zh-cn"] = "搜索节点",
     },
+    -- ui_search_footsteps_placeholder = {
+    --     en = "Search footsteps",
+    -- },
     ui_selected_piece = {
         en = "SELECTED PIECE",
         ru = "ВЫБРАННАЯ ДЕТАЛЬ",
@@ -813,26 +695,6 @@ return {
         en = "Slot: %s",
         ru = "Слот: %s",
         ["zh-cn"] = "槽位：%s",
-    },
-    ui_source_curated = {
-        en = "curated outfit",
-        ru = "подобранный наряд",
-        ["zh-cn"] = "精选套装",
-    },
-    ui_source_family_summary = {
-        en = "%d pieces  %d slots",
-        ru = "%d деталей  %d слотов",
-        ["zh-cn"] = "%d 个部件 · %d 个槽位",
-    },
-    ui_source_more_slots = {
-        en = "+%d more slots",
-        ru = "+%d дополнительных слотов",
-        ["zh-cn"] = "+%d 额外槽位",
-    },
-    ui_source_select = {
-        en = "Select a preset or NPC outfit.",
-        ru = "Выберите пресет или наряд NPC.",
-        ["zh-cn"] = "选择预设或NPC套装。",
     },
     ui_stage_matches = {
         en = "NO UNSAVED CHANGES",
@@ -896,6 +758,9 @@ return {
         en = "Roaming AppData is unavailable",
         ["zh-cn"] = "漫游应用数据目录不可访问",
     },
+    error_preset_read = {
+        en = "could not read presets.json",
+    },
     error_preset_write = {
         en = "could not write presets.json",
         ["zh-cn"] = "无法写入presets.json文件",
@@ -944,14 +809,6 @@ return {
         en = "NO SAVED PRESETS",
         ["zh-cn"] = "暂无已保存预设",
     },
-    ui_player_preset_help = {
-        en = "Save the staged look, or load one of your local NPCL codes.",
-        ["zh-cn"] = "保存当前待应用外观，或载入本地NPCL外观代码。",
-    },
-    ui_player_presets = {
-        en = "MY PRESETS",
-        ["zh-cn"] = "我的预设",
-    },
     ui_preset_name_placeholder = {
         en = "PRESET NAME",
         ["zh-cn"] = "预设名称",
@@ -959,10 +816,6 @@ return {
     ui_save_player_preset = {
         en = "SAVE CURRENT",
         ["zh-cn"] = "保存当前",
-    },
-    ui_source_player_preset = {
-        en = "local NPCL code",
-        ["zh-cn"] = "本地NPCL代码",
     },
     feedback_extra_slot_added = {
         en = "Added %s",
@@ -1160,10 +1013,6 @@ return {
         en = "SHOW IN FIRST PERSON",
         ["zh-cn"] = "第一人称显示",
     },
-    ui_mask_off = {
-        en = "OFF",
-        ["zh-cn"] = "关闭",
-    },
     ui_mask_field_mask_facial_hair_item = {
         en = "FACIAL HAIR",
         ["zh-cn"] = "胡须",
@@ -1287,20 +1136,11 @@ return {
     ui_use_node = {
         en = "USE NODE",
     },
-    feedback_extra_animate_first_person_updated = {
-        en = "First-person animation updated",
-    },
-    ui_extra_animate_first_person = {
-        en = "DO NOT TOUCH",
-    },
     studio_text_group = {
         en = "Studio Text",
     },
     studio_font = {
         en = "Font",
-    },
-    studio_font_description = {
-        en = "Font used for Studio labels, buttons and inputs.",
     },
     studio_font_machine_medium = {
         en = "Machine (default)",
@@ -1329,8 +1169,8 @@ return {
     studio_text_scale = {
         en = "Text Size (%%)",
     },
-    studio_text_scale_description = {
-        en = "Scales every Studio text. The layout keeps its size, so large values can clip long labels.",
+    localized_names = {
+        en = "Game Item Names",
     },
     loadout_button_group = {
         en = "Loadout Look Button",
@@ -1338,17 +1178,11 @@ return {
     loadout_button_visible = {
         en = "Show In Inventory",
     },
-    loadout_button_visible_description = {
-        en = "Hiding the button keeps existing loadout pins active.",
-    },
     loadout_button_x = {
         en = "Horizontal Position",
     },
     loadout_button_y = {
         en = "Vertical Position",
-    },
-    loadout_button_y_description = {
-        en = "The list shortens itself when it would run off screen.",
     },
     ui_show = {
         en = "SHOW",
@@ -1408,7 +1242,7 @@ return {
         en = "NO KNOWN SLOTS",
     },
     feedback_assets_unavailable = {
-        en = "Install Custom Assets and run CUSTOM_ASSETS_PATCH.bat with Darktide closed",
+        en = "Needs Custom Assets",
     },
     feedback_asset_slot_missing = {
         en = "No known slot can take this asset",
@@ -1417,13 +1251,49 @@ return {
         en = "Applying to %s",
     },
     ui_tab_look = {
-        en = "LOOK",
+        en = "Change to something",
     },
     ui_tab_meshes = {
         en = "MESHES",
     },
-    ui_meshes_title = {
-        en = "MESHES",
+    ui_tab_character = {
+        en = "CHARACTER",
+    },
+    ui_tab_presets = {
+        en = "PRESETS",
+    },
+    -- ui_footsteps_title = {
+    --     en = "FOOTSTEPS",
+    -- },
+    -- ui_footstep_own = {
+    --     en = "CHARACTER FOOTSTEPS",
+    -- },
+    -- feedback_footstep_set = {
+    --     en = "Footsteps changed",
+    -- },
+    ui_body_title = {
+        en = "BODY TYPE",
+    },
+    ui_body_own = {
+        en = "CHARACTER BODY",
+    },
+    ui_body_male = {
+        en = "MALE",
+    },
+    ui_body_female = {
+        en = "FEMALE",
+    },
+    ui_body_muscular = {
+        en = "MUSCULAR FEMALE",
+    },
+    ui_body_unavailable = {
+        en = "No other body types",
+    },
+    feedback_body_type_set = {
+        en = "Body type changed",
+    },
+    feedback_body_unavailable = {
+        en = "No such body for this character",
     },
     ui_mesh = {
         en = "MESH",
@@ -1438,16 +1308,25 @@ return {
         en = "RESET MESHES",
     },
     ui_mesh_no_piece = {
-        en = "Select a slot with a piece",
+        en = "No piece in this slot",
     },
     ui_mesh_scanning = {
-        en = "Reading meshes from the preview",
+        en = "Scanning meshes",
     },
     ui_mesh_whole_piece = {
         en = "WHOLE PIECE",
     },
-    ui_mesh_help = {
-        en = "Select a mesh to give it its own materials from the library. Select it again to target the whole piece. HIDE only affects that mesh.",
+    ui_isolate_piece = {
+        en = "ISOLATE PIECE",
+    },
+    ui_isolate_opacity = {
+        en = "Other pieces opacity",
+    },
+    feedback_isolate_on = {
+        en = "Other pieces faded in the preview",
+    },
+    feedback_isolate_off = {
+        en = "All pieces shown",
     },
     feedback_look_tab = {
         en = "Look",
@@ -1470,6 +1349,33 @@ return {
     feedback_meshes_reset = {
         en = "Mesh changes reset",
     },
+    feedback_meshes_all_hidden = {
+        en = "All meshes hidden",
+    },
+    feedback_meshes_all_shown = {
+        en = "All meshes shown",
+    },
+    ui_gizmo_move = {
+        en = "MOVE",
+    },
+    ui_gizmo_rotate = {
+        en = "ROTATE",
+    },
+    ui_gizmo_scale = {
+        en = "SCALE",
+    },
+    ui_extra_item_pivot = {
+        en = "ITEM PIVOT",
+    },
+    ui_gizmos = {
+        en = "GIZMOS",
+    },
+    ui_hide_all = {
+        en = "HIDE ALL",
+    },
+    ui_show_all = {
+        en = "SHOW ALL",
+    },
     error_no_target_player = {
         en = "No target player",
     },
@@ -1477,9 +1383,6 @@ return {
         en = "The local player uses the active look",
     },
     feedback_mesh_material_unsupported = {
-        en = "This material swaps whole materials and cannot target one mesh",
-    },
-    feedback_asset_slot_type_hint = {
-        en = "Type a slot name in the search box, then press +",
+        en = "Not a per-mesh material",
     },
 }
