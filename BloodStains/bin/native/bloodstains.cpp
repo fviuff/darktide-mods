@@ -1,5 +1,6 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include <emmintrin.h>
 #include <math.h>
 #include <string.h>
 #include <atomic>
@@ -259,64 +260,6 @@ static bool from_node_count(const Image &image) {
     return engine.nodes != 0;
 }
 
-// The first thing animation_get_variable loads is the units state machine
-static bool from_state_machine(const Image &image) {
-    Function fn;
-    if (!function_named(image, "stingray::plugin_api::unit::animation_get_variable", &fn)) return false;
-    decode(image, fn, [&](const Instruction &x) {
-        if (x.opcode == MOV && x.bits == 64 && on_object(x) && x.disp >= 0x100) {
-            engine.machine = (u32)x.disp;
-            return false;
-        }
-        return true;
-    });
-    return engine.machine != 0;
-}
-
-// The World.units binding is registered right after its name. It checks for a World and walks [world + count] units
-// of [world + units], pushing [unit + handle] of each
-static bool from_world_units(const Image &image) {
-    u32 name = find_string(image, "units"), world_type = find_string(image, "World");
-    u32 refs[16];
-    u32 n = name && world_type ? lea_refs(image, name, refs, 16) : 0;
-    for (u32 r = 0; r < n; ++r) {
-        u32 binding = 0;
-        int seen = 0;
-        decode(image, refs[r], refs[r] + 64, [&](const Instruction &x) {
-            if (++seen > 1 && x.opcode == LEA && x.base == RIP) {
-                u32 target = rip_target(x);
-                if (target >= image.text && target < image.text_end) binding = target;
-                return false;
-            }
-            return true;
-        });
-        Function fn;
-        if (!binding || !function_around(image, binding, &fn)) continue;
-        bool checks_world = false;
-        int world = NO_BASE;
-        u32 count = 0, units = 0, handle = 0;
-        decode(image, fn, [&](const Instruction &x) {
-            if (x.opcode == LEA && x.base == RIP && rip_target(x) == world_type) checks_world = true;
-            if (x.opcode == MOVSXD && on_object(x) && x.disp >= 0x100) {
-                world = x.base;
-                count = (u32)x.disp;
-            } else if (x.opcode == MOV && x.bits == 64 && on_object(x) && x.base == world && x.disp >= 0x100) {
-                units = (u32)x.disp;
-            } else if (x.opcode == MOV && x.bits == 32 && on_object(x) && units && x.base != world && x.disp >= 0x100) {
-                handle = (u32)x.disp;
-            }
-            return true;
-        });
-        if (checks_world && count && units && handle) {
-            engine.world_unit_count = count;
-            engine.world_units = units;
-            engine.unit_handle = handle;
-            return true;
-        }
-    }
-    return false;
-}
-
 EXPORT int bloodstains_start_at(const uint8_t *base) {
     Image image;
     HandleTable table;
@@ -328,10 +271,7 @@ EXPORT int bloodstains_start_at(const uint8_t *base) {
     else if (!pose_block(image, "stingray::plugin_api::unit::world_pose", &engine.worlds, nullptr)) error = "world poses not found";
     else if (!from_set_local(image)) error = "set_local not found";
     else if (!from_node_count(image)) error = "node count not found";
-    else if (!from_state_machine(image)) error = "state machine not found";
-    else if (!from_world_units(image)) error = "world units not found";
-    else if ((engine.locals | engine.worlds | engine.dirty | engine.world | engine.nodes | engine.machine | engine.world_unit_count |
-              engine.world_units | engine.unit_handle) >= 0x1000)
+    else if ((engine.locals | engine.worlds | engine.dirty | engine.world | engine.nodes) >= 0x1000)
         error = "an engine offset doesnt look right";
     else {
         engine.handle_table = (u8 **)(base + table.global);
@@ -440,56 +380,120 @@ static void nlerp(const float *a, const float *b, float w, float *q) {
 // Ring buffers
 
 static const double STEP = 1.0 / 30;
-static const double SPACING = 0.75 * STEP;
-static const double ENEMY_SECONDS = 2;
-static const float REACH = 10;
-// Out of reach this long and its ring goes, a dead ones ring is kept a while for the killer
+static const double ENEMY_SECONDS = 1.5;
+// Not near anymore this long and its ring goes, a dead ones ring is kept a while for the killer
 static const double OUT_OF_REACH = 2;
 static const double DEAD_KEEP = 3;
-static const i32 MIN_NODES = 60;
-static const u32 SWEEP = 512;
-static const int MAX_ENEMIES = 32;
+static const int MAX_ENEMIES = 12;
 
+// A row per frame with only the bones that have turned or slid since the ring started, most of a skeleton never does
 struct Ring {
-    u32 handle;
-    u32 nodes;
-    float distance;
-    u32 capacity;
-    u32 written;
-    double seen;
-    bool gone;
+    u32 handle = 0;
+    u32 nodes = 0;
+    float distance = 0;
+    u32 capacity = 0;
+    u32 written = 0;
+    double due = 0;
+    double seen = 0;
+    bool gone = false;
+    u32 used = 0, stride = 0;
     std::vector<double> times;
-    std::vector<float> frames;
+    std::vector<float> first;
+    std::vector<i16> turn, slide;
+    std::vector<u8> rows;
 };
 
 static Ring you;
 static Ring enemies[MAX_ENEMIES];
-static u32 sweep_at;
+static double last_now;
 
 static void start_ring(Ring &r, u32 handle, u32 nodes, double seconds) {
     r.handle = handle;
     r.nodes = nodes;
-    r.capacity = (u32)ceil(seconds / SPACING) + 2;
+    r.capacity = (u32)ceil(seconds / STEP) + 2;
     r.written = 0;
     r.gone = false;
+    r.used = r.stride = 0;
     r.times.resize(r.capacity);
-    r.frames.resize((size_t)r.capacity * nodes * 16);
+    r.first.resize((size_t)nodes * 16);
+    r.turn.assign(nodes, -1);
+    r.slide.assign(nodes, -1);
+    r.rows.clear();
 }
 
 static double ring_time(const Ring &r, u32 n) {
     return r.times[n % r.capacity];
 }
 
-static const float *ring_frame(const Ring &r, u32 n) {
-    return r.frames.data() + (size_t)(n % r.capacity) * r.nodes * 16;
+// Every row so far gets what the bone was before it moved
+static i16 add_to_rows(Ring &r, const void *before, u32 size) {
+    if (r.used + size > r.stride) {
+        u32 stride = r.stride + 256;
+        std::vector<u8> rows((size_t)r.capacity * stride);
+        for (u32 n = 0; n < r.capacity && r.used; ++n) memcpy(&rows[(size_t)n * stride], &r.rows[(size_t)n * r.stride], r.used);
+        r.rows.swap(rows);
+        r.stride = stride;
+    }
+    for (u32 n = 0; n < r.capacity; ++n) memcpy(&r.rows[(size_t)n * r.stride + r.used], before, size);
+    r.used += size;
+    return (i16)(r.used - size);
 }
 
+static __m128i pack_turn(const float *local) {
+    const __m128 scale = _mm_set1_ps(32767);
+    return _mm_packs_epi32(_mm_cvtps_epi32(_mm_mul_ps(_mm_loadu_ps(local), scale)), _mm_cvtps_epi32(_mm_mul_ps(_mm_loadu_ps(local + 4), scale)));
+}
+
+static int differs(const float *a, const float *b, float by) {
+    __m128 off = _mm_andnot_ps(_mm_set1_ps(-0.0f), _mm_sub_ps(_mm_loadu_ps(a), _mm_loadu_ps(b)));
+    return _mm_movemask_ps(_mm_cmpgt_ps(off, _mm_set1_ps(by)));
+}
+
+// A steady 30 a second whatever the frame rate
 static void record(Ring &r, const u8 *unit, double now) {
-    if (r.written && now - ring_time(r, r.written - 1) < SPACING) return;
+    const float *local = field<const float *>(unit, engine.locals);
+    if (!r.written) {
+        memcpy(r.first.data(), local, r.first.size() * 4);
+        r.due = now;
+    } else if (now < r.due) {
+        return;
+    }
+    r.due = r.due + STEP > now ? r.due + STEP : now + STEP;
     u32 slot = r.written % r.capacity;
-    memcpy(r.frames.data() + (size_t)slot * r.nodes * 16, field<const float *>(unit, engine.locals), (size_t)r.nodes * 64);
+    for (u32 k = 0; k < r.nodes; ++k, local += 16) {
+        // Still bones take turns, a few samples late is early enough to notice one move
+        if (r.turn[k] < 0 && r.slide[k] < 0 && ((k + r.written) & 3)) continue;
+        const float *first = &r.first[(size_t)k * 16];
+        if (r.turn[k] < 0 && (differs(local, first, 1e-4f) | differs(local + 4, first + 4, 1e-4f))) {
+            i16 before[8];
+            _mm_storeu_si128((__m128i *)before, pack_turn(first));
+            r.turn[k] = add_to_rows(r, before, 16);
+        }
+        if (r.slide[k] < 0 && (differs(local + 8, first + 8, 1e-3f) & 14)) r.slide[k] = add_to_rows(r, first + 9, 12);
+        u8 *row = r.rows.data() + (size_t)slot * r.stride;
+        if (r.turn[k] >= 0) _mm_storeu_si128((__m128i *)(row + r.turn[k]), pack_turn(local));
+        if (r.slide[k] >= 0) memcpy(row + r.slide[k], local + 9, 12);
+    }
     r.times[slot] = now;
     ++r.written;
+}
+
+// Two axes are enough, the third is their cross
+static void turn_at(const Ring &r, u32 slot, u32 k, float *q) {
+    float m[9];
+    if (r.turn[k] < 0) memcpy(m, &r.first[(size_t)k * 16], 36);
+    else {
+        const i16 *packed = (const i16 *)&r.rows[(size_t)slot * r.stride + r.turn[k]];
+        for (int c = 0; c < 6; ++c) m[c] = packed[c] / 32767.0f;
+        m[6] = m[1] * m[5] - m[2] * m[4];
+        m[7] = m[2] * m[3] - m[0] * m[5];
+        m[8] = m[0] * m[4] - m[1] * m[3];
+    }
+    matrix_to_quat(m, q);
+}
+
+static const float *place_at(const Ring &r, u32 slot, u32 k) {
+    return (const float *)&r.rows[(size_t)slot * r.stride + r.slide[k]];
 }
 
 static Ring *enemy_with(u32 handle) {
@@ -498,6 +502,350 @@ static Ring *enemy_with(u32 handle) {
     return nullptr;
 }
 
+// A full list takes the closer one, whoever is in your face is the likely killer
+static Ring *free_ring(float distance) {
+    Ring *farthest = nullptr;
+    for (Ring &r : enemies) {
+        if (!r.handle) return &r;
+        if (!r.gone && r.distance > distance && (!farthest || r.distance > farthest->distance)) farthest = &r;
+    }
+    return farthest;
+}
+
+EXPORT void bloodstains_follow(uint32_t handle, float seconds) {
+    const u8 *unit = started ? unit_of(handle) : nullptr;
+    if (!unit) {
+        you.handle = 0;
+        return;
+    }
+    if (handle == you.handle && (u32)ceil(seconds / STEP) + 2 == you.capacity) return;
+    start_ring(you, handle, (u32)field<i32>(unit, engine.nodes), seconds);
+}
+
+EXPORT void bloodstains_watch(uint32_t handle, float distance) {
+    const u8 *unit = started ? unit_of(handle) : nullptr;
+    if (!unit) return;
+    Ring *r = enemy_with(handle);
+    if (!r) {
+        r = free_ring(distance);
+        if (!r) return;
+        start_ring(*r, handle, (u32)field<i32>(unit, engine.nodes), ENEMY_SECONDS);
+    }
+    r->distance = distance;
+    r->seen = last_now;
+}
+
+// Deaths
+
+struct Window {
+    Ring ring;
+    std::vector<float> reach;
+    double from = 0, to = 0;
+};
+
+struct Kept {
+    Window you, killer;
+};
+
+static std::vector<Kept> kept;
+
+static bool copy_window(const Ring &r, double from, double to, const float *reach, Window &w) {
+    if (r.written < 2) return false;
+    w = { r, std::vector<float>(reach, reach + r.nodes), from, to };
+    return true;
+}
+
+EXPORT int bloodstains_keep(double from, double to, const float *reach, uint32_t killer, double killer_from, const float *killer_reach) {
+    if (!started) return -1;
+    // The very last moment too, not only up to the last of the 30 a second
+    const u8 *unit = unit_of(you.handle);
+    if (unit && you.written && ring_time(you, you.written - 1) < last_now) {
+        you.due = last_now;
+        record(you, unit, last_now);
+    }
+    Kept k;
+    if (!copy_window(you, from, to, reach, k.you)) return -1;
+    const Ring *r = killer ? enemy_with(killer) : nullptr;
+    if (r) copy_window(*r, killer_from, to, killer_reach, k.killer);
+    kept.push_back(std::move(k));
+    return (int)kept.size() - 1;
+}
+
+EXPORT void bloodstains_drop(int index) {
+    if (index >= 0 && index < (int)kept.size()) kept[index] = Kept();
+}
+
+EXPORT void bloodstains_forget(void) {
+    kept.clear();
+}
+
+// Clips
+
+// How far a joint may end up from where it was, a bone gets it divided by how far its children reach
+static const float TOLERANCE = 0.0014f;
+// Below a half so a coefficient that barely counts becomes 0
+static const float ROUNDING = 0.33f;
+static const float PLACE_UNIT = 1.0f / 4096;
+static const int MAX_FRAMES = 511;
+
+struct Odds {
+    u16 fast = 32768, slow = 32768;
+};
+
+// Binary arithmetic coder, reading and writing share every line of the model
+struct Coder {
+    std::vector<u8> *out;
+    const u8 *in, *end;
+    u32 low = 0, high = ~0u, code = 0;
+
+    explicit Coder(std::vector<u8> *to) : out(to), in(nullptr), end(nullptr) {}
+
+    Coder(const u8 *from, size_t size) : out(nullptr), in(from), end(from + size) {
+        for (int i = 0; i < 4; ++i) code = code << 8 | next();
+    }
+
+    u32 next() {
+        return in < end ? *in++ : 0;
+    }
+
+    int bit(int value, Odds &odds) {
+        u32 p = ((u32)odds.fast + odds.slow) / 2;
+        p = p < 64 ? 64 : p > 65472 ? 65472 : p;
+        u32 middle = low + (u32)(((u64)(high - low) * p) >> 16);
+        if (!out) value = code <= middle;
+        if (value) {
+            high = middle;
+            odds.fast += (65535 - odds.fast) >> 4;
+            odds.slow += (65535 - odds.slow) >> 6;
+        } else {
+            low = middle + 1;
+            odds.fast -= odds.fast >> 4;
+            odds.slow -= odds.slow >> 6;
+        }
+        while (!((low ^ high) >> 24)) {
+            if (out) out->push_back((u8)(high >> 24));
+            else code = code << 8 | next();
+            low <<= 8;
+            high = high << 8 | 255;
+        }
+        return value;
+    }
+
+    u32 plain(int bits, u32 value = 0) {
+        u32 read = 0;
+        for (int i = bits - 1; i >= 0; --i) {
+            Odds even;
+            read = read << 1 | (u32)bit(value >> i & 1, even);
+        }
+        return read;
+    }
+
+    void finish() {
+        for (int i = 0; i < 4; ++i, low <<= 8) out->push_back((u8)(low >> 24));
+    }
+};
+
+static int bit_length(u32 v) {
+    int n = 0;
+    for (; v; v >>= 1) ++n;
+    return n;
+}
+
+struct Model {
+    Odds kept, turns, slides;
+    Odds length[512];
+    Odds size[4][12][6];
+
+    // The two before it in this channel and the same place in the channel before say how big one likely is
+    void channel(Coder &c, std::vector<int> &q, const std::vector<int> *beside) {
+        int count = (int)q.size(), used = count;
+        while (used && !q[used - 1]) --used;
+        u32 at = 1;
+        for (int i = 8; i >= 0; --i) at = at << 1 | (u32)c.bit(used >> i & 1, length[at]);
+        used = (int)(at & 511);
+        u32 last = 0, before = 0;
+        for (int i = 0; i < used; ++i) {
+            u32 near_by = 2 * last + before, context = 5;
+            if (near_by > 11) near_by = 11;
+            if (beside) {
+                u32 b = 2 * abs((*beside)[i]) + (i + 1 < count ? abs((*beside)[i + 1]) : 0) + (i ? abs((*beside)[i - 1]) : 0);
+                context = bit_length(b < 15 ? b : 15);
+            }
+            u32 m = (u32)abs(q[i]), n = 0;
+            while (n < 14 && c.bit(m > n, size[n < 3 ? n : 3][n < 2 ? near_by : near_by / 3][context])) ++n;
+            if (n == 14) {
+                int more = c.out ? bit_length(m - 13) - 1 : 0, read = 0;
+                while (c.plain(1, read < more)) ++read;
+                n = 13 + (1u << read | c.plain(read, m - 13));
+            }
+            q[i] = n && c.plain(1, q[i] < 0) ? -(int)n : (int)n;
+            before = last;
+            last = n;
+        }
+    }
+};
+
+static std::vector<float> cosines(u32 frames) {
+    std::vector<float> out((size_t)frames * frames), circle(4 * frames);
+    for (u32 n = 0; n < circle.size(); ++n) circle[n] = (float)(sqrt(2.0 / frames) * cos(3.14159265358979 * n / (2 * frames)));
+    for (u32 f = 0; f < frames; ++f) {
+        out[f] = circle[0] * 0.70710678f;
+        for (u32 k = 1, at = 2 * f + 1; k < frames; ++k, at = (at + 2 * f + 1) % (4 * frames)) out[(size_t)k * frames + f] = circle[at];
+    }
+    return out;
+}
+
+static void to_coefficients(const std::vector<float> &table, const float *x, float unit, std::vector<int> &q) {
+    size_t frames = q.size();
+    for (size_t k = 0; k < frames; ++k) {
+        const float *row = &table[k * frames];
+        float sum = 0;
+        for (size_t f = 0; f < frames; ++f) sum += row[f] * x[f];
+        q[k] = (int)(sum / unit + (sum < 0 ? -ROUNDING : ROUNDING));
+    }
+}
+
+static void from_coefficients(const std::vector<float> &table, const std::vector<int> &q, float unit, float *x) {
+    size_t frames = q.size();
+    memset(x, 0, frames * sizeof(float));
+    for (size_t k = 0; k < frames; ++k) {
+        if (!q[k]) continue;
+        const float *row = &table[k * frames];
+        float v = q[k] * unit;
+        for (size_t f = 0; f < frames; ++f) x[f] += row[f] * v;
+    }
+}
+
+static float reach_of(u32 step) {
+    return 0.02f * powf(2, step / 8.0f);
+}
+
+static void multiply(const float *a, const float *b, float *q) {
+    q[0] = a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1];
+    q[1] = a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0];
+    q[2] = a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3];
+    q[3] = a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2];
+}
+
+static void normalize(float *q) {
+    float length = sqrtf(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
+    for (int c = 0; c < 4; ++c) q[c] /= length;
+}
+
+// Largest component left out and rebuilt from the others
+static void code_turn(Coder &c, float *q) {
+    int big = 0;
+    for (int n = 1; n < 4; ++n)
+        if (fabsf(q[n]) > fabsf(q[big])) big = n;
+    float sign = q[big] < 0 ? -1.0f : 1.0f, sum = 0;
+    big = (int)c.plain(2, big);
+    for (int n = 0; n < 4; ++n) {
+        if (n == big) continue;
+        q[n] = ((float)c.plain(13, (u32)lroundf(q[n] * sign * 5792) + 4096) - 4096) / 5792;
+        sum += q[n] * q[n];
+    }
+    q[big] = sqrtf(sum < 1 ? 1 - sum : 0);
+}
+
+static bool any(const std::vector<int> *q, int channels) {
+    for (int n = 0; n < channels; ++n)
+        for (int v : q[n])
+            if (v) return true;
+    return false;
+}
+
+static void write_clip(const Window &w, std::vector<u8> &out) {
+    const Ring &r = w.ring;
+    u32 oldest = r.written > r.capacity ? r.written - r.capacity : 0;
+    double from = w.from > ring_time(r, oldest) ? w.from : ring_time(r, oldest);
+    u32 frames = (u32)((w.to - from) / STEP + 1e-3) + 1;
+    frames = frames < 2 ? 2 : frames > MAX_FRAMES ? MAX_FRAMES : frames;
+    std::vector<u32> slot(frames), after(frames);
+    std::vector<float> blend(frames);
+    for (u32 f = 0, n = oldest; f < frames; ++f) {
+        double t = w.to - (frames - 1 - f) * STEP;
+        while (n + 2 < r.written && ring_time(r, n + 1) <= t) ++n;
+        float b = (float)((t - ring_time(r, n)) / (ring_time(r, n + 1) - ring_time(r, n)));
+        slot[f] = n % r.capacity;
+        after[f] = (n + 1) % r.capacity;
+        blend[f] = b < 0 ? 0 : b > 1 ? 1 : b;
+    }
+
+    size_t size_at = out.size();
+    out.resize(size_at + 4);
+    Coder c(&out);
+    Model *model = new Model;
+    std::vector<float> table = cosines(frames), q((size_t)frames * 4), x(frames);
+    std::vector<int> channels[7];
+    for (std::vector<int> &channel : channels) channel.resize(frames);
+    c.plain(16, r.nodes);
+    c.plain(9, frames);
+    float spread = TOLERANCE * sqrtf((float)frames);
+    for (u32 k = 0; k < r.nodes; ++k) {
+        if (!c.bit(w.reach[k] > 0, model->kept)) continue;
+        float mean[4] = {};
+        bool turns = r.turn[k] >= 0, slides = r.slide[k] >= 0;
+        if (turns) {
+            for (u32 f = 0; f < frames; ++f) {
+                float a[4], b[4], *at = &q[(size_t)f * 4];
+                turn_at(r, slot[f], k, a);
+                turn_at(r, after[f], k, b);
+                nlerp(a, b, blend[f], at);
+                if (f && at[0] * at[-4] + at[1] * at[-3] + at[2] * at[-2] + at[3] * at[-1] < 0)
+                    for (int n = 0; n < 4; ++n) at[n] = -at[n];
+                for (int n = 0; n < 4; ++n) mean[n] += at[n];
+            }
+            normalize(mean);
+        } else {
+            turn_at(r, 0, k, mean);
+        }
+        float whole[4] = { mean[0], mean[1], mean[2], mean[3] };
+        code_turn(c, mean);
+        // The coded mean may be the same turn with the other sign
+        float side = whole[0] * mean[0] + whole[1] * mean[1] + whole[2] * mean[2] + whole[3] * mean[3] < 0 ? -1.0f : 1.0f;
+        float step = roundf(8 * log2f(w.reach[k] / 0.02f));
+        u32 reach = step < 0 ? 0 : step > 63 ? 63 : (u32)step;
+        if (turns) {
+            float back[4] = { -mean[0], -mean[1], -mean[2], mean[3] };
+            for (u32 f = 0; f < frames; ++f) {
+                float turned[4];
+                multiply(back, &q[(size_t)f * 4], turned);
+                for (int n = 0; n < 4; ++n) q[(size_t)f * 4 + n] = turned[n] * side - (n == 3);
+            }
+            for (int n = 0; n < 4; ++n) {
+                for (u32 f = 0; f < frames; ++f) x[f] = q[(size_t)f * 4 + n];
+                to_coefficients(table, x.data(), spread / reach_of(reach), channels[n]);
+            }
+            turns = any(channels, 4);
+        }
+        if (c.bit(turns, model->turns)) {
+            c.plain(6, reach);
+            for (int n = 0; n < 4; ++n) model->channel(c, channels[n], n ? &channels[n - 1] : nullptr);
+        }
+        float base[3];
+        for (int n = 0; slides && n < 3; ++n) {
+            for (u32 f = 0; f < frames; ++f) {
+                float a = place_at(r, slot[f], k)[n], b = place_at(r, after[f], k)[n];
+                x[f] = a + (b - a) * blend[f];
+            }
+            base[n] = roundf(x[0] / PLACE_UNIT);
+            for (u32 f = 0; f < frames; ++f) x[f] -= base[n] * PLACE_UNIT;
+            to_coefficients(table, x.data(), spread, channels[4 + n]);
+        }
+        // Not moving in this window still counts when it isnt where it started
+        if (c.bit(slides, model->slides))
+            for (int n = 0; n < 3; ++n) {
+                c.plain(24, (u32)((i32)base[n] + (1 << 23)));
+                model->channel(c, channels[4 + n], n ? &channels[3 + n] : nullptr);
+            }
+    }
+    c.finish();
+    delete model;
+    u32 size = (u32)(out.size() - size_at - 4);
+    memcpy(&out[size_at], &size, 4);
+}
+
+// A frame every step in memory, playback only blends two neighbours
 struct Clip {
     u32 size;
     u32 count;
@@ -511,419 +859,69 @@ struct Rest {
     float q[4];
 };
 
-enum { ROTATES = 1, MOVES = 2 };
+enum { ROTATES = 1, MOVES = 2, KEPT = 4 };
 
-struct Playing {
-    u32 handle;
-    int loaded;
-    const Clip *clip;
-    double start;
-    bool posed;
-};
-
-static Playing playing[48];
-
-static bool is_ghost(u32 handle) {
-    for (const Playing &p : playing)
-        if (p.clip && p.handle == handle) return true;
-    return false;
-}
-
-static float distance_to(const u8 *unit, const float *me) {
-    const float *at = field<const float *>(unit, engine.worlds) + 12;
-    float dx = at[0] - me[0], dy = at[1] - me[1], dz = at[2] - me[2];
-    return sqrtf(dx * dx + dy * dy + dz * dz);
-}
-
-// A full list takes the closer one, whoever is in your face is the likely killer
-static Ring *free_ring(float distance) {
-    Ring *farthest = nullptr;
-    for (Ring &r : enemies) {
-        if (!r.handle) return &r;
-        if (!r.gone && r.distance > distance && (!farthest || r.distance > farthest->distance)) farthest = &r;
-    }
-    return farthest;
-}
-
-static void sweep(const u8 *player, double now) {
-    const u8 *world = field<const u8 *>(player, engine.world);
-    i32 count = field<i32>(world, engine.world_unit_count);
-    u8 *const *units = field<u8 *const *>(world, engine.world_units);
-    const float *me = field<const float *>(player, engine.worlds) + 12;
-    for (u32 k = 0; k < SWEEP && k < (u32)count; ++k) {
-        if (sweep_at >= (u32)count) sweep_at = 0;
-        const u8 *unit = units[sweep_at++];
-        i32 nodes = field<i32>(unit, engine.nodes);
-        if (unit == player || !field<void *>(unit, engine.machine) || nodes < MIN_NODES) continue;
-        float distance = distance_to(unit, me);
-        if (distance > REACH) continue;
-        u32 handle = field<u32>(unit, engine.unit_handle);
-        if (is_ghost(handle) || enemy_with(handle)) continue;
-        Ring *r = free_ring(distance);
-        if (!r) continue;
-        start_ring(*r, handle, (u32)nodes, ENEMY_SECONDS);
-        r->distance = distance;
-        r->seen = now;
-    }
-}
-
-static void pose(Playing &p, u8 *unit, double now) {
-    const Clip *clip = p.clip;
-    const Rest *rest = (const Rest *)(clip + 1);
-    const u8 *flags = (const u8 *)(rest + clip->count);
-    const u8 *frames = flags + ((clip->count + 3) & ~3u);
-    float f = (float)((now - p.start) / clip->step);
-    f = f < 0 ? 0 : f > clip->frames - 1 ? (float)(clip->frames - 1) : f;
-    u32 i = (u32)f;
-    if (i > clip->frames - 2) i = clip->frames - 2;
-    float w = f - i, v = 1 - w;
-    const u8 *a = frames + (size_t)i * clip->frame_size, *b = a + clip->frame_size;
-    u32 nodes = (u32)field<i32>(unit, engine.nodes);
-    float *locals = field<float *>(unit, engine.locals);
-    u32 *dirty = field<u32 *>(unit, engine.dirty);
-    for (u32 k = 0; k < clip->count; ++k) {
-        u8 moves = flags[k];
-        float q[4], pos[3];
-        if (moves & ROTATES) {
-            const i16 *qa = (const i16 *)a, *qb = (const i16 *)b;
-            float length = 0;
-            for (int c = 0; c < 4; ++c) {
-                q[c] = qa[c] * v + qb[c] * w;
-                length += q[c] * q[c];
-            }
-            length = sqrtf(length);
-            for (int c = 0; c < 4; ++c) q[c] /= length;
-            a += 8;
-            b += 8;
-        } else {
-            memcpy(q, rest[k].q, 16);
-        }
-        if (moves & MOVES) {
-            const float *pa = (const float *)a, *pb = (const float *)b;
-            for (int c = 0; c < 3; ++c) pos[c] = pa[c] * v + pb[c] * w;
-            a += 12;
-            b += 12;
-        } else {
-            memcpy(pos, rest[k].p, 12);
-        }
-        // Still nodes only once, scale stays the ghosts own
-        if (k >= nodes || (!moves && p.posed)) continue;
-        float *local = locals + (size_t)k * 16;
-        quat_to_matrix(q, local);
-        memcpy(local + 9, pos, 12);
-        dirty[(k + 1) >> 5] |= 1u << ((k + 1) & 31);
-    }
-    dirty[0] |= 1;
-    engine.set_anim_moving(field<void *>(unit, engine.world), unit, 5);
-    p.posed = true;
-}
-
-EXPORT void bloodstains_follow(uint32_t handle, float seconds) {
-    const u8 *unit = started ? unit_of(handle) : nullptr;
-    if (!unit) {
-        you.handle = 0;
-        return;
-    }
-    if (handle == you.handle && (u32)ceil(seconds / SPACING) + 2 == you.capacity) return;
-    start_ring(you, handle, (u32)field<i32>(unit, engine.nodes), seconds);
-}
-
-EXPORT int bloodstains_frame(double now, float *you_at) {
-    if (!started) return 0;
-    const u8 *player = unit_of(you.handle);
-    const float *me = player ? field<const float *>(player, engine.worlds) + 12 : nullptr;
-    if (player) {
-        record(you, player, now);
-        memcpy(you_at, me, 12);
-    }
-    for (Ring &r : enemies) {
-        if (!r.handle) continue;
-        const u8 *unit = unit_of(r.handle);
-        if (!unit) {
-            if (!r.gone) r.seen = now;
-            r.gone = true;
-            if (now - r.seen > DEAD_KEEP) r.handle = 0;
-            continue;
-        }
-        if (me) {
-            r.distance = distance_to(unit, me);
-            if (r.distance <= REACH) r.seen = now;
-        }
-        if (now - r.seen > OUT_OF_REACH) {
-            r.handle = 0;
-            continue;
-        }
-        record(r, unit, now);
-    }
-    if (player) sweep(player, now);
-    for (Playing &p : playing) {
-        if (!p.clip) continue;
-        u8 *unit = unit_of(p.handle);
-        if (unit) pose(p, unit, now);
-        else p.clip = nullptr;
-    }
-    return player != nullptr;
-}
-
-// Deaths
-
-struct Window {
-    u32 nodes;
-    double from, to;
-    std::vector<double> times;
-    std::vector<float> frames;
-};
-
-struct Kept {
-    Window you, killer;
-};
-
-static std::vector<Kept> kept;
-
-// From the frame at or before from, so the first output frame has two to blend
-static bool copy_window(const Ring &r, double from, double to, Window &w) {
-    if (!r.written) return false;
-    u32 oldest = r.written > r.capacity ? r.written - r.capacity : 0, first = oldest;
-    while (first + 1 < r.written && ring_time(r, first + 1) <= from) ++first;
-    u32 count = r.written - first;
-    w.nodes = r.nodes;
-    w.from = from > ring_time(r, first) ? from : ring_time(r, first);
-    w.to = to;
-    w.times.resize(count);
-    w.frames.resize((size_t)count * r.nodes * 16);
-    for (u32 n = 0; n < count; ++n) {
-        w.times[n] = ring_time(r, first + n);
-        memcpy(w.frames.data() + (size_t)n * r.nodes * 16, ring_frame(r, first + n), (size_t)r.nodes * 64);
-    }
-    return count >= 2;
-}
-
-EXPORT int bloodstains_keep(double from, double to, uint32_t killer, double killer_from) {
-    if (!started) return -1;
-    Kept k;
-    if (!copy_window(you, from, to, k.you)) return -1;
-    const Ring *r = killer ? enemy_with(killer) : nullptr;
-    if (r) copy_window(*r, killer_from, to, k.killer);
-    kept.push_back(std::move(k));
-    return (int)kept.size() - 1;
-}
-
-EXPORT void bloodstains_drop(int index) {
-    if (index >= 0 && index < (int)kept.size()) kept[index] = Kept();
-}
-
-EXPORT void bloodstains_forget(void) {
-    kept.clear();
-}
-
-// Saving
-
-static const double TURN_TOLERANCE = 0.003;
-static const float MOVE_TOLERANCE = 0.0005f;
-static const float POSITION_UNIT = 1.0f / 16384;
-static const float SMALLEST = 32767 * 1.41421356f;
-
-static void put(std::vector<u8> &out, i64 v) {
-    u64 z = ((u64)v << 1) ^ (u64)(v >> 63);
-    for (; z >= 0x80; z >>= 7) out.push_back((u8)(z | 0x80));
-    out.push_back((u8)z);
-}
-
-static i64 take(const u8 *&at) {
-    u64 z = 0;
-    for (int shift = 0;; shift += 7) {
-        u8 b = *at++;
-        z |= (u64)(b & 0x7f) << shift;
-        if (b < 0x80) break;
-    }
-    return (i64)(z >> 1) ^ -(i64)(z & 1);
-}
-
-static i64 to_units(float v) {
-    return (i64)llroundf(v / POSITION_UNIT);
-}
-
-template <class Misses> static void keys_of(u32 frames, Misses misses, std::vector<u32> &keys) {
-    keys.assign(1, 0);
-    for (u32 i = 0; i + 1 < frames;) {
-        u32 j = i + 1;
-        for (bool fits = true; fits && j + 1 < frames;) {
-            for (u32 m = i + 1; m <= j && fits; ++m) fits = !misses(i, j + 1, m);
-            if (fits) ++j;
-        }
-        keys.push_back(j);
-        i = j;
-    }
-}
-
-static void put_keys(std::vector<u8> &out, const std::vector<u32> &keys) {
-    put(out, (i64)keys.size());
-    for (size_t n = 0; n < keys.size(); ++n) put(out, keys[n] - (n ? keys[n - 1] : 0));
-}
-
-static void pack_window(const Window &w, std::vector<u8> &out) {
-    u32 count = (u32)w.times.size(), nodes = w.nodes;
-    u32 frames = (u32)((w.to - w.from) / STEP + 1e-3) + 1;
-    if (frames < 2) frames = 2;
-    double start = w.to - (frames - 1) * STEP;
-    std::vector<float> rq((size_t)count * nodes * 4), q((size_t)frames * nodes * 4), p((size_t)frames * nodes * 3);
-    for (u32 n = 0; n < count; ++n)
-        for (u32 k = 0; k < nodes; ++k) matrix_to_quat(w.frames.data() + ((size_t)n * nodes + k) * 16, &rq[((size_t)n * nodes + k) * 4]);
-    u32 n = 0;
-    for (u32 f = 0; f < frames; ++f) {
-        double t = start + f * STEP;
-        while (n + 2 < count && w.times[n + 1] <= t) ++n;
-        float blend = (float)((t - w.times[n]) / (w.times[n + 1] - w.times[n]));
-        blend = blend < 0 ? 0 : blend > 1 ? 1 : blend;
-        for (u32 k = 0; k < nodes; ++k) {
-            float *qq = &q[((size_t)f * nodes + k) * 4];
-            const float *pa = w.frames.data() + ((size_t)n * nodes + k) * 16 + 9, *pb = pa + (size_t)nodes * 16;
-            nlerp(&rq[((size_t)n * nodes + k) * 4], &rq[((size_t)(n + 1) * nodes + k) * 4], blend, qq);
-            // One hemisphere throughout, so keys blend without a sign check
-            const float *before = f ? qq - (size_t)nodes * 4 : nullptr;
-            if (before && qq[0] * before[0] + qq[1] * before[1] + qq[2] * before[2] + qq[3] * before[3] < 0)
-                for (int c = 0; c < 4; ++c) qq[c] = -qq[c];
-            for (int c = 0; c < 3; ++c) p[((size_t)f * nodes + k) * 3 + c] = pa[c] + (pb[c] - pa[c]) * blend;
-        }
-    }
-    const auto Q = [&](u32 f, u32 k) { return &q[((size_t)f * nodes + k) * 4]; };
-    const auto P = [&](u32 f, u32 k) { return &p[((size_t)f * nodes + k) * 3]; };
-    std::vector<u8> stream;
-    put(stream, nodes);
-    put(stream, frames);
+static void read_clip(const u8 *bytes, size_t size, std::vector<u8> &out) {
+    Coder c(bytes, size);
+    Model *model = new Model;
+    u32 nodes = c.plain(16), frames = c.plain(9), frame_size = 0;
+    std::vector<float> table = cosines(frames), x((size_t)frames * 4);
+    std::vector<int> channels[4];
+    for (std::vector<int> &channel : channels) channel.resize(frames);
+    std::vector<Rest> rest(nodes);
     std::vector<u8> flags(nodes);
+    std::vector<std::vector<i16>> turns(nodes);
+    std::vector<std::vector<float>> slides(nodes);
+    float spread = TOLERANCE * sqrtf((float)frames);
     for (u32 k = 0; k < nodes; ++k) {
-        for (u32 f = 1; f < frames; ++f) {
-            const float *a = Q(0, k), *b = Q(f, k);
-            float dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
-            if (dot * dot < 0.999998f) flags[k] |= ROTATES;
-            for (int c = 0; c < 3; ++c)
-                if (fabsf(P(0, k)[c] - P(f, k)[c]) > 1e-4f) flags[k] |= MOVES;
-        }
-        stream.push_back(flags[k]);
-    }
-    double cos_half = cos(TURN_TOLERANCE / 2);
-    std::vector<u32> keys;
-    for (u32 k = 0; k < nodes; ++k) {
-        keys.assign(1, 0);
-        if (flags[k] & ROTATES) {
-            keys_of(frames, [&](u32 a, u32 b, u32 m) {
-                float blended[4];
-                nlerp(Q(a, k), Q(b, k), (float)(m - a) / (b - a), blended);
-                const float *real = Q(m, k);
-                double dot = (double)blended[0] * real[0] + (double)blended[1] * real[1] + (double)blended[2] * real[2] + (double)blended[3] * real[3];
-                return fabs(dot) < cos_half;
-            }, keys);
-            put(stream, (i64)keys.size());
-        }
-        // Largest component left out, rebuilt from the other three, its place rides along with the key time
-        i64 last[3] = {};
-        for (size_t n = 0; n < keys.size(); ++n) {
-            const float *qq = Q(keys[n], k);
-            int big = 0;
-            for (int c = 1; c < 4; ++c)
-                if (fabsf(qq[c]) > fabsf(qq[big])) big = c;
-            float sign = qq[big] < 0 ? -SMALLEST : SMALLEST;
-            put(stream, (i64)(keys[n] - (n ? keys[n - 1] : 0)) * 4 + big);
-            for (int c = 0, i = 0; c < 4; ++c) {
-                if (c == big) continue;
-                i64 v = (i64)llroundf(qq[c] * sign);
-                put(stream, v - last[i]);
-                last[i++] = v;
+        if (!c.bit(0, model->kept)) continue;
+        flags[k] = KEPT;
+        float *mean = rest[k].q;
+        code_turn(c, mean);
+        if (c.bit(0, model->turns)) {
+            flags[k] |= ROTATES;
+            frame_size += 8;
+            float unit = spread / reach_of(c.plain(6));
+            for (int n = 0; n < 4; ++n) {
+                std::fill(channels[n].begin(), channels[n].end(), 0);
+                model->channel(c, channels[n], n ? &channels[n - 1] : nullptr);
+                from_coefficients(table, channels[n], unit, &x[(size_t)n * frames]);
+            }
+            turns[k].resize((size_t)frames * 4);
+            for (u32 f = 0; f < frames; ++f) {
+                float turned[4] = { x[f], x[frames + f], x[2 * frames + f], x[3 * frames + f] + 1 }, q[4];
+                multiply(mean, turned, q);
+                normalize(q);
+                for (int n = 0; n < 4; ++n) turns[k][(size_t)f * 4 + n] = pack(q[n]);
             }
         }
-        keys.assign(1, 0);
-        if (flags[k] & MOVES) {
-            keys_of(frames, [&](u32 a, u32 b, u32 m) {
-                float wgt = (float)(m - a) / (b - a);
-                for (int c = 0; c < 3; ++c)
-                    if (fabsf(P(a, k)[c] + (P(b, k)[c] - P(a, k)[c]) * wgt - P(m, k)[c]) > MOVE_TOLERANCE) return true;
-                return false;
-            }, keys);
-            put_keys(stream, keys);
-        }
-        i64 moved[3] = {};
-        for (u32 key : keys)
-            for (int c = 0; c < 3; ++c) {
-                i64 v = to_units(P(key, k)[c]);
-                put(stream, v - moved[c]);
-                moved[c] = v;
+        if (c.bit(0, model->slides)) {
+            flags[k] |= MOVES;
+            frame_size += 12;
+            slides[k].resize((size_t)frames * 3);
+            for (int n = 0; n < 3; ++n) {
+                float base = ((i32)c.plain(24) - (1 << 23)) * PLACE_UNIT;
+                std::fill(channels[n].begin(), channels[n].end(), 0);
+                model->channel(c, channels[n], n ? &channels[n - 1] : nullptr);
+                from_coefficients(table, channels[n], spread, x.data());
+                for (u32 f = 0; f < frames; ++f) slides[k][(size_t)f * 3 + n] = base + x[f];
             }
+            memcpy(rest[k].p, slides[k].data(), 12);
+        }
     }
-    u32 size = (u32)stream.size();
-    out.insert(out.end(), (const u8 *)&size, (const u8 *)&size + 4);
-    out.insert(out.end(), stream.begin(), stream.end());
-}
-
-// Loading turns the keys back into a frame for every step, playback then only blends two neighbours
-
-static void read_keys(const u8 *&at, std::vector<u32> &keys) {
-    keys.resize((size_t)take(at));
-    for (size_t n = 0; n < keys.size(); ++n) keys[n] = (u32)take(at) + (n ? keys[n - 1] : 0);
-}
-
-static void unpack_clip(const u8 *at, std::vector<u8> &out) {
-    u32 nodes = (u32)take(at), frames = (u32)take(at);
-    const u8 *flags = at;
-    at += nodes;
-    u32 frame_size = 0;
-    std::vector<u32> offset(nodes);
-    for (u32 k = 0; k < nodes; ++k) {
-        offset[k] = frame_size;
-        frame_size += (flags[k] & ROTATES ? 8 : 0) + (flags[k] & MOVES ? 12 : 0);
-    }
+    delete model;
     u32 flags_size = (nodes + 3) & ~3u;
-    size_t size = sizeof(Clip) + nodes * sizeof(Rest) + flags_size + (size_t)frames * frame_size;
-    out.assign(size, 0);
-    Clip *clip = (Clip *)out.data();
-    *clip = { (u32)size, nodes, frames, (float)STEP, frame_size };
-    Rest *rest = (Rest *)(clip + 1);
-    u8 *frame_bytes = (u8 *)(rest + nodes) + flags_size;
-    memcpy(rest + nodes, flags, nodes);
-    std::vector<u32> keys;
-    std::vector<float> values;
-    for (u32 k = 0; k < nodes; ++k) {
-        keys.resize(flags[k] & ROTATES ? (size_t)take(at) : 1);
-        values.resize(keys.size() * 4);
-        i64 last[3] = {};
-        for (size_t n = 0; n < keys.size(); ++n) {
-            i64 code = take(at);
-            int big = (int)(code & 3);
-            float *q = &values[n * 4], sum = 0;
-            keys[n] = (u32)(code >> 2) + (n ? keys[n - 1] : 0);
-            for (int c = 0, i = 0; c < 4; ++c) {
-                if (c == big) continue;
-                q[c] = (last[i++] += take(at)) / SMALLEST;
-                sum += q[c] * q[c];
-            }
-            q[big] = sqrtf(sum < 1 ? 1 - sum : 0);
+    out.assign(sizeof(Clip) + nodes * sizeof(Rest) + flags_size + (size_t)frames * frame_size, 0);
+    *(Clip *)out.data() = { (u32)out.size(), nodes, frames, (float)STEP, frame_size };
+    u8 *at = out.data() + sizeof(Clip);
+    memcpy(at, rest.data(), nodes * sizeof(Rest));
+    memcpy(at += nodes * sizeof(Rest), flags.data(), nodes);
+    at += flags_size;
+    for (u32 f = 0; f < frames; ++f)
+        for (u32 k = 0; k < nodes; ++k) {
+            if (flags[k] & ROTATES) memcpy(at, &turns[k][(size_t)f * 4], 8), at += 8;
+            if (flags[k] & MOVES) memcpy(at, &slides[k][(size_t)f * 3], 12), at += 12;
         }
-        memcpy(rest[k].q, &values[0], 16);
-        const i16 *before = nullptr;
-        for (u32 f = 0, s = 0; (flags[k] & ROTATES) && f < frames; ++f) {
-            while (s + 2 < keys.size() && keys[s + 1] <= f) ++s;
-            float q[4];
-            nlerp(&values[s * 4], &values[(s + 1) * 4], (float)(f - keys[s]) / (keys[s + 1] - keys[s]), q);
-            i16 *packed = (i16 *)(frame_bytes + (size_t)f * frame_size + offset[k]);
-            for (int c = 0; c < 4; ++c) packed[c] = pack(q[c]);
-            if (before && packed[0] * before[0] + packed[1] * before[1] + packed[2] * before[2] + packed[3] * before[3] < 0)
-                for (int c = 0; c < 4; ++c) packed[c] = (i16)-packed[c];
-            before = packed;
-        }
-        keys.assign(1, 0);
-        if (flags[k] & MOVES) read_keys(at, keys);
-        values.resize(keys.size() * 3);
-        i64 moved[3] = {};
-        for (size_t n = 0; n < keys.size(); ++n)
-            for (int c = 0; c < 3; ++c) values[n * 3 + c] = (moved[c] += take(at)) * POSITION_UNIT;
-        memcpy(rest[k].p, &values[0], 12);
-        for (u32 f = 0, s = 0; (flags[k] & MOVES) && f < frames; ++f) {
-            while (s + 2 < keys.size() && keys[s + 1] <= f) ++s;
-            float wgt = (float)(f - keys[s]) / (keys[s + 1] - keys[s]);
-            float *pos = (float *)(frame_bytes + (size_t)f * frame_size + offset[k] + (flags[k] & ROTATES ? 8 : 0));
-            for (int c = 0; c < 3; ++c) pos[c] = values[s * 3 + c] + (values[(s + 1) * 3 + c] - values[s * 3 + c]) * wgt;
-        }
-    }
 }
 
 // Files
@@ -964,15 +962,15 @@ static bool read_file(const char *path, std::vector<u8> &out) {
 // Detached, a joinable thread left at game exit would take the game down
 static std::atomic<int> saving;
 
-// Packing takes a few frames, so it runs beside the game
+// Takes a frame or two, so it runs beside the game
 EXPORT int bloodstains_save(int index, const char *path) {
-    if (index < 0 || index >= (int)kept.size() || kept[index].you.times.size() < 2) return 0;
+    if (index < 0 || index >= (int)kept.size() || !kept[index].you.ring.nodes) return 0;
     ++saving;
     std::thread([k = std::move(kept[index]), target = std::string(path)] {
-        u32 clips = k.killer.times.size() >= 2 ? 2 : 1;
+        u32 clips = k.killer.ring.nodes ? 2 : 1;
         std::vector<u8> out((const u8 *)&clips, (const u8 *)&clips + 4);
-        pack_window(k.you, out);
-        if (clips == 2) pack_window(k.killer, out);
+        write_clip(k.you, out);
+        if (clips == 2) write_clip(k.killer, out);
         write_file(target.c_str(), out.data(), out.size());
         --saving;
     }).detach();
@@ -1023,20 +1021,99 @@ struct Loaded {
     u32 count;
 };
 
-static Loaded loaded[64];
+struct Playing {
+    u32 handle;
+    int loaded;
+    const Clip *clip;
+    double start;
+    bool posed;
+    std::vector<float> before;
+};
+
+static Loaded loaded[16];
+static Playing playing[16];
 static std::vector<u8> file_bytes;
+
+static void pose(Playing &p, u8 *unit, double now) {
+    const Clip *clip = p.clip;
+    const Rest *rest = (const Rest *)(clip + 1);
+    const u8 *flags = (const u8 *)(rest + clip->count);
+    const u8 *frames = flags + ((clip->count + 3) & ~3u);
+    float f = (float)((now - p.start) / clip->step);
+    f = f < 0 ? 0 : f > clip->frames - 1 ? (float)(clip->frames - 1) : f;
+    u32 i = (u32)f;
+    if (i > clip->frames - 2) i = clip->frames - 2;
+    float w = f - i;
+    const u8 *a = frames + (size_t)i * clip->frame_size, *b = a + clip->frame_size;
+    float *locals = field<float *>(unit, engine.locals);
+    u32 *dirty = field<u32 *>(unit, engine.dirty);
+    for (u32 k = 0; k < clip->count; ++k) {
+        u8 moves = flags[k];
+        // Still bones only once, and where one sits or its scale stays the ghosts own
+        if (!(moves & (ROTATES | MOVES)) && (p.posed || !moves)) continue;
+        float *local = locals + (size_t)k * 16;
+        if (moves & ROTATES) {
+            const i16 *qa = (const i16 *)a, *qb = (const i16 *)b;
+            float from[4] = { (float)qa[0], (float)qa[1], (float)qa[2], (float)qa[3] }, to[4] = { (float)qb[0], (float)qb[1], (float)qb[2], (float)qb[3] }, q[4];
+            nlerp(from, to, w, q);
+            quat_to_matrix(q, local);
+            a += 8;
+            b += 8;
+        } else if (!p.posed) {
+            quat_to_matrix(rest[k].q, local);
+        }
+        if (moves & MOVES) {
+            const float *pa = (const float *)a, *pb = (const float *)b;
+            for (int c = 0; c < 3; ++c) local[9 + c] = pa[c] + (pb[c] - pa[c]) * w;
+            a += 12;
+            b += 12;
+        }
+        dirty[(k + 1) >> 5] |= 1u << ((k + 1) & 31);
+    }
+    dirty[0] |= 1;
+    engine.set_anim_moving(field<void *>(unit, engine.world), unit, 5);
+    p.posed = true;
+}
+
+EXPORT int bloodstains_frame(double now, float *you_at) {
+    if (!started) return 0;
+    last_now = now;
+    const u8 *player = unit_of(you.handle);
+    if (player) {
+        record(you, player, now);
+        memcpy(you_at, field<const float *>(player, engine.worlds) + 12, 12);
+    }
+    for (Ring &r : enemies) {
+        if (!r.handle) continue;
+        const u8 *unit = unit_of(r.handle);
+        if (!unit && !r.gone) {
+            r.gone = true;
+            r.seen = now;
+        }
+        if (now - r.seen > (r.gone ? DEAD_KEEP : OUT_OF_REACH)) r.handle = 0;
+        else if (unit) record(r, unit, now);
+    }
+    for (Playing &p : playing) {
+        if (!p.clip) continue;
+        u8 *unit = unit_of(p.handle);
+        if (unit) pose(p, unit, now);
+        else p.clip = nullptr;
+    }
+    return player != nullptr;
+}
 
 EXPORT int bloodstains_load(const char *path) {
     while (saving) Sleep(1);
-    for (int i = 0; i < 64; ++i) {
+    for (int i = 0; i < 16; ++i) {
         Loaded &l = loaded[i];
         if (l.count) continue;
         if (!read_file(path, file_bytes)) return -1;
         u32 clips = *(const u32 *)file_bytes.data();
         size_t at = 4;
         for (u32 c = 0; c < clips; ++c) {
-            unpack_clip(&file_bytes[at + 4], l.clips[c]);
-            at += 4 + *(const u32 *)&file_bytes[at];
+            u32 size = *(const u32 *)&file_bytes[at];
+            read_clip(&file_bytes[at + 4], size, l.clips[c]);
+            at += 4 + size;
         }
         l.count = clips;
         return i;
@@ -1049,7 +1126,7 @@ static const Clip *clip_of(int index, int which) {
 }
 
 EXPORT int bloodstains_clip(int index, int which, float *out) {
-    if (index < 0 || index >= 64 || (u32)which >= loaded[index].count) return 0;
+    if (index < 0 || index >= 16 || (u32)which >= loaded[index].count) return 0;
     const Clip *clip = clip_of(index, which);
     const Rest *rest = (const Rest *)(clip + 1);
     out[0] = (clip->frames - 1) * clip->step;
@@ -1059,22 +1136,34 @@ EXPORT int bloodstains_clip(int index, int which, float *out) {
 }
 
 EXPORT int bloodstains_play(int index, int which, uint32_t handle, double start) {
-    if (!started || index < 0 || index >= 64 || (u32)which >= loaded[index].count) return -1;
-    if (Ring *r = enemy_with(handle)) r->handle = 0;
-    for (int i = 0; i < 48; ++i)
-        if (!playing[i].clip) {
-            playing[i] = { handle, index, clip_of(index, which), start, false };
-            return i;
-        }
+    const u8 *unit = started ? unit_of(handle) : nullptr;
+    if (!unit || index < 0 || index >= 16 || (u32)which >= loaded[index].count) return -1;
+    if ((u32)field<i32>(unit, engine.nodes) != clip_of(index, which)->count) return -1;
+    for (int i = 0; i < 16; ++i) {
+        Playing &p = playing[i];
+        if (p.clip) continue;
+        const float *locals = field<const float *>(unit, engine.locals);
+        p = { handle, index, clip_of(index, which), start, false, std::vector<float>(locals, locals + (size_t)clip_of(index, which)->count * 16) };
+        return i;
+    }
     return -1;
 }
 
+// Back to how it stood, the next clip on it only brings the bones it moves
 EXPORT void bloodstains_stop(int index) {
-    if (index >= 0 && index < 48) playing[index].clip = nullptr;
+    if (index < 0 || index >= 16 || !playing[index].clip) return;
+    Playing &p = playing[index];
+    p.clip = nullptr;
+    u8 *unit = unit_of(p.handle);
+    if (!unit) return;
+    memcpy(field<float *>(unit, engine.locals), p.before.data(), p.before.size() * 4);
+    u32 *dirty = field<u32 *>(unit, engine.dirty);
+    for (u32 b = 0; b <= p.before.size() / 16; ++b) dirty[b >> 5] |= 1u << (b & 31);
+    engine.set_anim_moving(field<void *>(unit, engine.world), unit, 5);
 }
 
 EXPORT void bloodstains_unload(int index) {
-    if (index < 0 || index >= 64) return;
+    if (index < 0 || index >= 16) return;
     for (Playing &p : playing)
         if (p.clip && p.loaded == index) p.clip = nullptr;
     loaded[index].count = 0;
@@ -1086,4 +1175,5 @@ EXPORT void bloodstains_reset(void) {
     you.handle = 0;
     for (Ring &r : enemies) r.handle = 0;
     for (Playing &p : playing) p.clip = nullptr;
+    for (int i = 0; i < 16; ++i) bloodstains_unload(i);
 }

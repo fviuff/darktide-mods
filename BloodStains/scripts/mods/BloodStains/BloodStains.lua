@@ -16,19 +16,26 @@ local memory = mod:io_dofile("BloodStains/scripts/mods/BloodStains/memory")
 local ghost = mod:io_dofile("BloodStains/scripts/mods/BloodStains/ghost")
 local store = mod:io_dofile("BloodStains/scripts/mods/BloodStains/store")
 
-memory.init(native)
+memory.init(native, store)
 ghost.init(native, memory.KILLER_TIME)
 store.init(native)
 
 local TRIGGER_RADIUS = 3
 local TRIGGER_HEIGHT = 1.5
 local REARM_RADIUS = 6
-local FLOOR_FILTER = "filter_player_character_shooting_raycast_statics"
+-- Ghosts only exist this close, the nearest few
+local PREPARE_RADIUS = 25
+local RELEASE_RADIUS = 35
+local MAX_PREPARED = 4
+local PREPARE_INTERVAL = 0.25
 
 local world, level
 local level_template, level_name
 local clock = 0
+local next_prepare = 0
 local stains = {}
+-- The ones with a ghost or about to get one, so not every stain is gone through every frame
+local near_stains = {}
 
 -- The mission manager comes a few init steps before the extension systems the ghosts need
 local function mission()
@@ -59,11 +66,6 @@ local function remove_stain(index)
     local stain = table.remove(stains, index)
 
     hide_stain(stain)
-
-    if stain.loaded then
-        native.unload(stain.loaded)
-    end
-
     store.remove(level, stain, stains)
 end
 
@@ -86,22 +88,66 @@ local function add_stain(stain)
         remove_stain(1)
     end
 
-    local hit, floor = PhysicsWorld.raycast(World.physics_world(world), Vector3(x, y, z + 0.5), Vector3.down(), 3,
-        "closest", "types", "statics", "collision_filter", FLOOR_FILTER)
-
-    stain.position = hit and { Vector3.to_elements(floor) } or stain.position
-    -- Waits until you walk off it
-    stain.armed = false
+    -- Shows up from the next run on
+    stain.fresh = true
     stains[#stains + 1] = stain
     store.save(level, stain, stains)
 end
 
-local function approach(x, y, z)
+local function nearer(a, b)
+    return a.distance < b.distance
+end
+
+-- One new ghost at a time, so they never spawn in the same frame
+local function prepare(x, y, z)
+    near_stains = {}
+
     for _, stain in ipairs(stains) do
-        if not within(stain.position, x, y, z, REARM_RADIUS) then
+        local spot = stain.position
+        local distance = math.sqrt((x - spot[1]) ^ 2 + (y - spot[2]) ^ 2 + (z - spot[3]) ^ 2)
+
+        if distance > REARM_RADIUS then
             stain.armed = true
         end
 
+        stain.distance = distance
+
+        local playing = stain.ghost and ghost.playing(stain)
+
+        if playing or not stain.fresh and distance < (stain.ghost and RELEASE_RADIUS or PREPARE_RADIUS) then
+            near_stains[#near_stains + 1] = stain
+        else
+            hide_stain(stain)
+        end
+    end
+
+    table.sort(near_stains, nearer)
+
+    local spawned = false
+
+    for i, stain in ipairs(near_stains) do
+        if i > MAX_PREPARED then
+            if stain.ghost and not ghost.playing(stain) then
+                hide_stain(stain)
+            end
+        elseif not stain.ghost and not spawned then
+            local loaded = store.load_clip(level, stain)
+
+            if loaded then
+                ghost.prepare(stain, loaded)
+                spawned = true
+            end
+        end
+    end
+end
+
+local function approach(x, y, z)
+    if clock >= next_prepare then
+        next_prepare = clock + PREPARE_INTERVAL
+        prepare(x, y, z)
+    end
+
+    for _, stain in ipairs(near_stains) do
         if stain.ghost and stain.armed and ghost.ready(stain) and not ghost.playing(stain) and within(stain.position, x, y, z, TRIGGER_RADIUS) then
             stain.armed = false
             ghost.play(stain, clock)
@@ -111,26 +157,27 @@ end
 
 -- Worlds
 
--- Units of a world thats already gone cant be destroyed again
 local function leave()
     local manager = Managers.world
+    local world_exists = world ~= nil and manager:has_world("level_world") and manager:world("level_world") == world
+    local stain = memory.finish()
 
-    if world and manager:has_world("level_world") and manager:world("level_world") == world then
-        for _, stain in ipairs(stains) do
-            hide_stain(stain)
+    if stain and level then
+        add_stain(stain)
+    end
+
+    -- Units of a world thats already gone cant be destroyed again
+    if world_exists then
+        for _, other in ipairs(stains) do
+            hide_stain(other)
         end
     end
 
-    for _, stain in ipairs(stains) do
-        if stain.loaded then
-            native.unload(stain.loaded)
-        end
-    end
-
+    ghost.leave(world_exists)
     native.forget()
     native.reset()
     memory.clear()
-    stains = {}
+    stains, near_stains = {}, {}
     world, level = nil, nil
 end
 
@@ -143,10 +190,7 @@ local function enter(new_world, new_level)
         remove_stain(1)
     end
 
-    for _, stain in ipairs(stains) do
-        stain.armed = true
-        ghost.prepare(stain, world)
-    end
+    ghost.enter(world, stains[#stains])
 end
 
 -- Callbacks
@@ -197,11 +241,7 @@ mod.update = function(dt)
 
     local x, y, z = native.frame(clock)
 
-    for _, other in ipairs(stains) do
-        if other.ghost then
-            ghost.update(other, dt, clock)
-        end
-    end
+    ghost.update(near_stains, dt, clock)
 
     if x then
         approach(x, y, z)

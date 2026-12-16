@@ -11,8 +11,10 @@ local KILLER_IN = 0.3
 local GHOST_FADE = 0.5
 local HIDDEN_FADE = 0.9
 local WARM_FRAMES = 3
+-- Characters nobody needs right now, kept for the next stain with the same look
+local SPARE_BODIES = 2
 -- Breed height x 1.3 plus a margin, same as the cutscenes
-local TOPS = { human = 2.6, ogryn = 3.8 }
+local TOPS = { human = 2.6, cryptic = 2.6, ogryn = 3.8 }
 local EYES = { "j_lefteye", "j_righteye" }
 -- Same red outline as a tagged enemy
 local RED = { 1, 0.005, 0 }
@@ -24,6 +26,8 @@ local ghost = {}
 local native
 local killer_time
 local spawn_counter = 0
+local world
+local bodies = {}
 
 function ghost.init(native_module, killer_seconds)
     native = native_module
@@ -68,7 +72,7 @@ end
 -- Killer
 
 -- Missions load every enemy breed, so the base unit is there
-local function spawn_killer(world, killer, loaded)
+local function spawn_killer(killer, loaded)
     local duration, position, rotation = native.clip(loaded, 1)
 
     if not duration then
@@ -157,27 +161,27 @@ end
 
 -- You
 
-local function spawn_data(g)
-    return g.spawner._character_spawn_data
+local function spawn_data(body)
+    return body.spawner._character_spawn_data
 end
 
-local function show_weapon(g, shown)
-    local slot = spawn_data(g).wielded_slot
+local function show_weapon(body, shown)
+    local slot = spawn_data(body).wielded_slot
 
-    g.weapon_shown = shown
+    body.weapon_shown = shown
 
     if slot then
         slot.wants_hidden_by_gameplay_3p = not shown
-        g.spawner:_update_items_visibility()
+        body.spawner:_update_items_visibility()
     end
 end
 
-local function show_eyes(g, shown)
+local function show_eyes(body, shown)
     local scale = shown and Vector3(1, 1, 1) or Vector3(0, 0, 0)
 
-    g.eyes_shown = shown
+    body.eyes_shown = shown
 
-    for _, child in pairs(Unit.get_child_units(g.unit) or {}) do
+    for _, child in pairs(Unit.get_child_units(body.unit) or {}) do
         for _, name in ipairs(EYES) do
             if Unit.has_node(child, name) then
                 Unit.set_local_scale(child, Unit.node(child, name), scale)
@@ -187,8 +191,8 @@ local function show_eyes(g, shown)
 end
 
 -- Pickups from the mission arent in the profile
-local function wield_slot(g, slot)
-    local data = spawn_data(g)
+local function wield_slot(body, slot)
+    local data = spawn_data(body)
 
     if not data.slots[slot] then
         return
@@ -198,54 +202,135 @@ local function wield_slot(g, slot)
         data.wielded_slot.wants_hidden_by_gameplay_3p = nil
     end
 
-    data.slots[slot].wants_hidden_by_gameplay_3p = not g.weapon_shown or nil
-    g.spawner:wield_slot(slot)
+    data.slots[slot].wants_hidden_by_gameplay_3p = not body.weapon_shown or nil
+    body.spawner:wield_slot(slot)
 end
 
 -- The materialize height is in world space, so it has to follow the root
-local function materialize(g, progress, leaving)
-    if progress >= 1 and g.whole then
+local function materialize(body, progress, leaving)
+    if progress >= 1 and body.whole then
         return
     end
 
-    g.whole = progress >= 1
+    body.whole = progress >= 1
 
-    local z = Unit.world_position(g.unit, 1).z
+    local z = Unit.world_position(body.unit, 1).z
 
-    Unit.set_scalar_for_materials(g.unit, "materialize_data", g.whole and z + 100 or z - 0.1 + (g.top + 0.1) * progress, true)
+    Unit.set_scalar_for_materials(body.unit, "materialize_data", body.whole and z + 100 or z - 0.1 + (body.top + 0.1) * progress, true)
 
     -- Eyes and weapons dont dissolve, they pop in part way like in the cutscenes
-    if g.eyes_shown ~= (progress >= (leaving and 0.65 or 0.9)) then
-        show_eyes(g, not g.eyes_shown)
+    if body.eyes_shown ~= (progress >= (leaving and 0.65 or 0.9)) then
+        show_eyes(body, not body.eyes_shown)
     end
 
-    if g.weapon_shown ~= (progress >= (leaving and 0.5 or 0.6)) then
-        show_weapon(g, not g.weapon_shown)
+    if body.weapon_shown ~= (progress >= (leaving and 0.5 or 0.6)) then
+        show_weapon(body, not body.weapon_shown)
     end
 end
 
-local function setup(stain, g)
-    local unit = g.spawner:spawned_character_unit()
+-- Another class or build has to load its packages first
+local function spawn_body(stain)
+    local profile = ProfileUtils.unpack_profile(stain.look)
+    local position = stain.position
+    local spawner = UIProfileSpawner:new("BloodStains_" .. spawn_counter, world, nil, UIUnitSpawner:new(world), false, Managers.state.mission:mission())
+    local body = { look = stain.look, breed = stain.breed, spawner = spawner }
 
-    g.unit = unit
-    g.top = TOPS[stain.breed]
+    spawn_counter = spawn_counter + 1
+    spawner:set_visibility(false)
+    spawner:spawn_profile(profile, Vector3(position[1], position[2], position[3]), Quaternion.identity(), nil, nil, nil, nil, nil, false, false, nil, true, { ignore = true })
+    bodies[#bodies + 1] = body
+
+    return body
+end
+
+local function setup_body(body)
+    local unit = body.spawner:spawned_character_unit()
+
+    body.unit = unit
+    body.top = TOPS[body.breed]
     red(unit, PLAYER_OUTLINE)
     Unit.set_permutation_for_materials(unit, "HAS_DEMATERIALIZE", true, true)
-    g.eyes_shown = true
-    show_eyes(g, false)
-    g.weapon_shown = false
-    materialize(g, 0, false)
-    g.fade = faded(unit, Breeds[stain.breed], GHOST_FADE)
-    g.spawner:set_visibility(true)
-    g.warm = WARM_FRAMES
+    body.eyes_shown = true
+    show_eyes(body, false)
+    body.weapon_shown = false
+    materialize(body, 0, false)
+    body.fade = faded(unit, Breeds[body.breed], GHOST_FADE)
+    body.spawner:set_visibility(true)
+    body.warm = WARM_FRAMES
+end
+
+local function update_body(body, dt, t)
+    if body.ready then
+        return
+    end
+
+    if not body.unit then
+        body.spawner:update(dt, t)
+
+        if body.spawner:spawned() then
+            setup_body(body)
+        end
+
+        return
+    end
+
+    -- Drawn once while invisible, the first draw hitches
+    body.warm = body.warm - 1
+
+    if body.warm == 0 then
+        body.spawner:set_visibility(false)
+        body.ready = true
+    end
+end
+
+local function remove_body(index)
+    local body = table.remove(bodies, index)
+
+    if body.unit then
+        Fade.unregister_unit(body.fade, body.unit)
+    end
+
+    body.spawner:destroy()
+end
+
+local function take_body(stain)
+    for _, body in ipairs(bodies) do
+        if not body.taken and body.look == stain.look then
+            body.taken = true
+
+            return body
+        end
+    end
+
+    local body = spawn_body(stain)
+
+    body.taken = true
+
+    return body
+end
+
+local function give_body(body)
+    local spare = 0
+
+    body.taken = false
+
+    for i = #bodies, 1, -1 do
+        if not bodies[i].taken then
+            spare = spare + 1
+
+            if spare > SPARE_BODIES then
+                remove_body(i)
+            end
+        end
+    end
 end
 
 -- Back to hidden between plays, respawning would hitch again
 local function rest(g)
     native.stop(g.playing)
     g.playing = nil
-    g.whole = false
-    g.spawner:set_visibility(false)
+    g.body.whole = false
+    g.body.spawner:set_visibility(false)
 
     local killer = g.killer
 
@@ -261,18 +346,30 @@ end
 
 -- Ghosts
 
--- Spawned with the mission, another class or build has to load its packages first
-function ghost.prepare(stain, world)
-    stain.profile_data = stain.profile_data or ProfileUtils.unpack_profile(stain.profile)
+-- With the mission, so the look you most likely meet first is already there
+function ghost.enter(new_world, stain)
+    world = new_world
 
-    local duration, position, rotation = native.clip(stain.loaded, 0)
-    local missions = Managers.state.mission
-    local spawner = UIProfileSpawner:new("BloodStains_" .. spawn_counter, world, nil, UIUnitSpawner:new(world), true, missions:mission())
+    if stain then
+        spawn_body(stain)
+    end
+end
 
-    spawn_counter = spawn_counter + 1
-    spawner:set_visibility(false)
-    spawner:spawn_profile(stain.profile_data, position, rotation, nil, nil, nil, nil, nil, false, false, nil, true, { ignore = true })
-    stain.ghost = { spawner = spawner, world = world, duration = duration, next_slot = 1 }
+function ghost.leave(world_exists)
+    for i = #bodies, 1, -1 do
+        if world_exists then
+            remove_body(i)
+        end
+    end
+
+    bodies = {}
+    world = nil
+end
+
+function ghost.prepare(stain, loaded)
+    local duration = native.clip(loaded, 0)
+
+    stain.ghost = { loaded = loaded, duration = duration, body = take_body(stain), next_slot = 1 }
 end
 
 function ghost.ready(stain)
@@ -288,8 +385,8 @@ function ghost.play(stain, t)
 
     g.start = t
     g.next_slot = 1
-    g.playing = native.play(stain.loaded, 0, g.unit, t)
-    g.spawner:set_visibility(true)
+    g.playing = native.play(g.loaded, 0, g.body.unit, t)
+    g.body.spawner:set_visibility(g.playing ~= nil)
 end
 
 function ghost.stop(stain)
@@ -298,47 +395,33 @@ function ghost.stop(stain)
     stain.ghost = nil
 
     if g.playing then
-        native.stop(g.playing)
-    end
-
-    if g.unit then
-        Fade.unregister_unit(g.fade, g.unit)
+        rest(g)
     end
 
     if g.killer then
         remove_killer(g.killer)
     end
 
-    g.spawner:destroy()
+    native.unload(g.loaded)
+    give_body(g.body)
 end
 
-function ghost.update(stain, dt, t)
+local function update_ghost(stain, t)
     local g = stain.ghost
+    local body = g.body
 
-    g.spawner:update(dt, t)
-
-    if not g.unit then
-        if g.spawner:spawned() then
-            setup(stain, g)
+    if not g.ready then
+        if not body.ready then
+            return
         end
 
-        return
-    end
-
-    -- A frame after your ghost, both spawns in one frame hitch
-    if stain.killer and g.killer == nil then
-        g.killer = spawn_killer(g.world, stain.killer, stain.loaded) or false
-
-        return
-    end
-
-    -- Drawn once while invisible, the first draw hitches
-    if g.warm then
-        g.warm = g.warm > 1 and g.warm - 1 or nil
-
-        if not g.warm then
-            g.spawner:set_visibility(false)
-
+        -- A frame after your ghost, both spawns in one frame hitch
+        if stain.killer and g.killer == nil then
+            g.killer = spawn_killer(stain.killer, g.loaded) or false
+            g.warm = WARM_FRAMES
+        elseif g.killer and g.warm > 0 then
+            g.warm = g.warm - 1
+        else
             if g.killer then
                 Unit.set_unit_visibility(g.killer.unit, false, true)
             end
@@ -357,7 +440,7 @@ function ghost.update(stain, dt, t)
     local slots = stain.slots
 
     while slots[g.next_slot] and slots[g.next_slot][1] <= time do
-        wield_slot(g, slots[g.next_slot][2])
+        wield_slot(body, slots[g.next_slot][2])
         g.next_slot = g.next_slot + 1
     end
 
@@ -370,14 +453,26 @@ function ghost.update(stain, dt, t)
     end
 
     if over > 0 then
-        g.whole = false
-        materialize(g, 1 - over / MATERIALIZE_OUT, true)
+        body.whole = false
+        materialize(body, 1 - over / MATERIALIZE_OUT, true)
     else
-        materialize(g, math.min(time / MATERIALIZE_IN, 1), false)
+        materialize(body, math.min(time / MATERIALIZE_IN, 1), false)
     end
 
     if g.killer then
-        update_killer(g.killer, stain.loaded, t, g.start + g.duration, over)
+        update_killer(g.killer, g.loaded, t, g.start + g.duration, over)
+    end
+end
+
+function ghost.update(stains, dt, t)
+    for _, body in ipairs(bodies) do
+        update_body(body, dt, t)
+    end
+
+    for _, stain in ipairs(stains) do
+        if stain.ghost then
+            update_ghost(stain, t)
+        end
     end
 end
 

@@ -6,7 +6,8 @@ pcall(ffi.cdef, [[
         const char *bloodstains_error(void);
         void bloodstains_follow(uint32_t handle, float seconds);
         int bloodstains_frame(double now, float *you);
-        int bloodstains_keep(double from, double to, uint32_t killer, double killer_from);
+        void bloodstains_watch(uint32_t handle, float distance);
+        int bloodstains_keep(double from, double to, const float *reach, uint32_t killer, double killer_from, const float *killer_reach);
         int bloodstains_save(int kept, const char *path);
         void bloodstains_drop(int kept);
         void bloodstains_forget(void);
@@ -28,6 +29,17 @@ if lib.bloodstains_start() == 0 then
     return { error = ffi.string(lib.bloodstains_error()) }
 end
 
+local BONE_SIZE = 0.04
+local WEAPON_SIZE = 0.5
+local HANDS = { "j_leftweaponattach", "j_rightweaponattach" }
+-- Aim and foot placement targets, nothing is skinned to them
+local HELPERS = {
+    "j_right_hand_ik_transform", "j_left_hand_ik_transform", "j_right_foot_ik_transform", "j_left_foot_ik_transform",
+    "j_right_foot_pv", "j_left_foot_pv", "j_foot_grounded", "j_aim_target", "j_hub_torso_aim", "j_hub_head_aim",
+    "j_trail_01", "j_trail_02", "j_trail_03", "j_trail_04",
+    "j_trail_01_offhand", "j_trail_02_offhand", "j_trail_03_offhand", "j_trail_04_offhand",
+}
+
 local native = {}
 local clip_info = ffi.new("float[8]")
 local you = ffi.new("float[3]")
@@ -48,8 +60,53 @@ function native.frame(now)
     end
 end
 
-function native.keep(from, to, killer, killer_from)
-    local kept = lib.bloodstains_keep(from, to, native.handle(killer), killer_from)
+function native.watch(unit, distance)
+    lib.bloodstains_watch(native.handle(unit), distance)
+end
+
+-- How far everything hanging on a bone reaches, turning it wrong moves all of that. 0 leaves it out
+local function reach_of(unit)
+    local nodes = Unit.num_scene_graph_items(unit)
+    local reach, hidden = ffi.new("float[?]", nodes), {}
+
+    for i = 0, nodes - 1 do
+        reach[i] = BONE_SIZE
+    end
+
+    for _, name in ipairs(HANDS) do
+        if Unit.has_node(unit, name) then
+            reach[Unit.node(unit, name) - 1] = WEAPON_SIZE
+        end
+    end
+
+    for _, name in ipairs(HELPERS) do
+        if Unit.has_node(unit, name) then
+            hidden[Unit.node(unit, name)] = true
+        end
+    end
+
+    -- Parents come before their children
+    for node = 2, nodes do
+        hidden[node] = hidden[node] or hidden[Unit.scene_graph_parent(unit, node)]
+    end
+
+    for node = nodes, 2, -1 do
+        local parent = Unit.scene_graph_parent(unit, node)
+
+        if hidden[node] then
+            reach[node - 1] = 0
+        elseif parent then
+            local along = reach[node - 1] + Vector3.distance(Unit.world_position(unit, node), Unit.world_position(unit, parent))
+
+            reach[parent - 1] = math.max(reach[parent - 1], along)
+        end
+    end
+
+    return reach
+end
+
+function native.keep(from, to, unit, killer, killer_from)
+    local kept = lib.bloodstains_keep(from, to, reach_of(unit), native.handle(killer), killer_from, killer and reach_of(killer))
 
     return kept >= 0 and kept or nil
 end

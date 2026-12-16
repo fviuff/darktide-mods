@@ -18,7 +18,7 @@ mod_data.options = {
 			setting_id = "max_stains",
 			type = "numeric",
 			default_value = 5,
-			range = { 1, 20 },
+			range = { 1, 200 },
 		},
 		{
 			setting_id = "knockdowns",

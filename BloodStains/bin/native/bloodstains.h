@@ -17,10 +17,6 @@ struct BloodStainsEngine {
     uint32_t dirty;
     uint32_t world;
     uint32_t nodes;
-    uint32_t machine;
-    uint32_t world_unit_count;
-    uint32_t world_units;
-    uint32_t unit_handle;
     void (*set_anim_moving)(void *world, void *unit, int reason);
 };
 
@@ -31,8 +27,9 @@ BLOODSTAINS_API void bloodstains_engine(BloodStainsEngine *out);
 BLOODSTAINS_API void bloodstains_use(const BloodStainsEngine *engine);
 
 BLOODSTAINS_API void bloodstains_follow(uint32_t handle, float seconds);
+BLOODSTAINS_API void bloodstains_watch(uint32_t handle, float distance);
 BLOODSTAINS_API int bloodstains_frame(double now, float *you);
-BLOODSTAINS_API int bloodstains_keep(double from, double to, uint32_t killer, double killer_from);
+BLOODSTAINS_API int bloodstains_keep(double from, double to, const float *reach, uint32_t killer, double killer_from, const float *killer_reach);
 BLOODSTAINS_API int bloodstains_save(int kept, const char *path);
 BLOODSTAINS_API void bloodstains_drop(int kept);
 BLOODSTAINS_API void bloodstains_forget(void);
