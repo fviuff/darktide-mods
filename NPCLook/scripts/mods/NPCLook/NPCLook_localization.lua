@@ -181,6 +181,7 @@ return {
     },
     feedback_clipboard_unavailable = {
         en = "Clipboard unavailable",
+        ["zh-cn"] = "剪贴板不可用",
     },
     feedback_empty_slot = {
         en = "Slot left empty",
@@ -344,6 +345,7 @@ return {
     },
     mod_description = {
         en = "Equip and search for any item. Mix individual pieces, hide or replace slots, and share presets with importable codes. Use /npclook_ui to open ui.",
+        ["zh-cn"] = "装备并搜索任意物品。自由组合各个部件、隐藏或替换槽位，使用可导入代码分享外观预设。输入 /npclook_ui 打开界面。",
     },
     mod_name = {
         en = "NPC Look",
@@ -760,6 +762,7 @@ return {
     },
     error_preset_read = {
         en = "could not read presets.json",
+        ["zh-cn"] = "无法读取presets.json",
     },
     error_preset_write = {
         en = "could not write presets.json",
@@ -1083,184 +1086,243 @@ return {
     },
     feedback_loadout_preset_unavailable = {
         en = "The active character loadout is not available yet",
-        ["zh-cn"] = "当前角色配装数据尚未加载完成",		 
+        ["zh-cn"] = "当前角色配装数据尚未加载完成",
     },
     feedback_clone_slot_empty = {
         en = "The selected slot has nothing to clone",
+        ["zh-cn"] = "选中槽位没有可复制内容",
     },
     feedback_node_attached = {
         en = "Attach node set to %s",
+        ["zh-cn"] = "挂载节点已设为 %s",
     },
     feedback_node_reset = {
         en = "Attach node reset",
+        ["zh-cn"] = "挂载节点已重置",
     },
     feedback_node_skeleton_off = {
         en = "Node skeleton hidden",
+        ["zh-cn"] = "节点骨架已隐藏",
     },
     feedback_node_skeleton_on = {
         en = "Node skeleton shown",
+        ["zh-cn"] = "节点骨架已显示",
     },
     feedback_nodes_unavailable = {
         en = "Nodes are unavailable for this preview",
+        ["zh-cn"] = "该预览无法使用节点功能",
     },
     feedback_opacity_set = {
         en = "Opacity set to %d%%",
+        ["zh-cn"] = "不透明度已设为 %d%%",
     },
     feedback_previewing_node = {
         en = "Previewing node: %s",
+        ["zh-cn"] = "预览节点：%s",
     },
     feedback_select_node = {
         en = "Select a node first",
+        ["zh-cn"] = "请先选中节点",
     },
     feedback_slot_cloned = {
         en = "Cloned to %s",
+        ["zh-cn"] = "已复制到 %s",
     },
     ui_clone_slot = {
         en = "CLONE SLOT",
+        ["zh-cn"] = "复制槽位",
     },
     ui_mode_nodes = {
         en = "NODES",
+        ["zh-cn"] = "节点",
     },
     ui_node_default = {
         en = "DEFAULT NODE",
+        ["zh-cn"] = "默认节点",
     },
     ui_node_skeleton = {
         en = "SHOW SKELETON",
+        ["zh-cn"] = "显示骨架",
     },
     ui_opacity_label = {
         en = "OPACITY",
+        ["zh-cn"] = "不透明度",
     },
     ui_selected_node = {
         en = "SELECTED NODE",
+        ["zh-cn"] = "已选节点",
     },
     ui_use_node = {
         en = "USE NODE",
+        ["zh-cn"] = "使用节点",
     },
     studio_text_group = {
         en = "Studio Text",
+        ["zh-cn"] = "编辑器文字",
     },
     studio_font = {
         en = "Font",
+        ["zh-cn"] = "字体",
     },
     studio_font_machine_medium = {
         en = "Machine (default)",
+        ["zh-cn"] = "Machine（默认）",
     },
     studio_font_proxima_nova_bold = {
         en = "Proxima Nova Bold",
+        ["zh-cn"] = "Proxima Nova 粗体",
     },
     studio_font_proxima_nova_medium = {
         en = "Proxima Nova Medium",
+        ["zh-cn"] = "Proxima Nova 常规",
     },
     studio_font_itc_novarese_medium = {
         en = "Novarese Medium",
+        ["zh-cn"] = "Novarese 常规",
     },
     studio_font_itc_novarese_bold = {
         en = "Novarese Bold",
+        ["zh-cn"] = "Novarese 粗体",
     },
     studio_font_mono_tide_medium = {
         en = "Mono Tide",
+        ["zh-cn"] = "Mono Tide",
     },
     studio_font_friz_quadrata = {
         en = "Friz Quadrata",
+        ["zh-cn"] = "Friz Quadrata",
     },
     studio_font_arial = {
         en = "Arial",
+        ["zh-cn"] = "Arial",
     },
     studio_text_scale = {
         en = "Text Size (%%)",
+        ["zh-cn"] = "文字大小（%%）",
     },
     localized_names = {
         en = "Game Item Names",
+        ["zh-cn"] = "游戏物品名称",
     },
     loadout_button_group = {
         en = "Loadout Look Button",
+        ["zh-cn"] = "配装外观按钮",
     },
     loadout_button_visible = {
         en = "Show In Inventory",
+        ["zh-cn"] = "在库存显示",
     },
     loadout_button_x = {
         en = "Horizontal Position",
+        ["zh-cn"] = "横向位置",
     },
     loadout_button_y = {
         en = "Vertical Position",
+        ["zh-cn"] = "纵向位置",
     },
     ui_show = {
         en = "SHOW",
+        ["zh-cn"] = "显示",
     },
     ui_show_slot = {
         en = "SHOW SLOT",
+        ["zh-cn"] = "显示槽位",
     },
     ui_full_show = {
         en = "SHOW ALL",
+        ["zh-cn"] = "全部显示",
     },
     feedback_shown_slot = {
         en = "Slot shown",
+        ["zh-cn"] = "槽位已显示",
     },
     feedback_full_show = {
         en = "Every piece is visible again",
+        ["zh-cn"] = "所有部件恢复可见",
     },
     feedback_hide_nothing = {
         en = "Nothing to hide in this slot",
+        ["zh-cn"] = "该槽位没有可隐藏内容",
     },
     ui_copy_slot = {
         en = "COPY SLOT",
+        ["zh-cn"] = "复制槽位",
     },
     ui_paste_extra = {
         en = "PASTE EXTRA",
+        ["zh-cn"] = "粘贴至附加槽位",
     },
     ui_paste_into = {
         en = "PASTE INTO",
+        ["zh-cn"] = "粘贴到",
     },
     feedback_slot_copied = {
         en = "Copied %s",
+        ["zh-cn"] = "已复制 %s",
     },
     feedback_slot_pasted = {
         en = "Pasted into %s",
+        ["zh-cn"] = "已粘贴到 %s",
     },
     feedback_clipboard_empty = {
         en = "Copy a slot first",
+        ["zh-cn"] = "请先复制一个槽位",
     },
     ui_mode_assets = {
         en = "ASSETS",
+        ["zh-cn"] = "资源",
     },
     ui_asset_unit = {
         en = "CUSTOM UNIT",
+        ["zh-cn"] = "自定义单位",
     },
     ui_asset_texture = {
         en = "CUSTOM TEXTURE",
+        ["zh-cn"] = "自定义贴图",
     },
     ui_asset_material = {
         en = "CUSTOM MATERIAL",
+        ["zh-cn"] = "自定义材质",
     },
     ui_asset_texture_slot = {
         en = "TEXTURE SLOT",
+        ["zh-cn"] = "贴图槽位",
     },
     ui_asset_material_slot = {
         en = "MATERIAL SLOT",
+        ["zh-cn"] = "材质槽位",
     },
     ui_asset_no_slots = {
         en = "NO KNOWN SLOTS",
+        ["zh-cn"] = "无可用槽位",
     },
     feedback_assets_unavailable = {
         en = "Needs Custom Assets",
+        ["zh-cn"] = "需要自定义资源组件",
     },
     feedback_asset_slot_missing = {
         en = "No known slot can take this asset",
+        ["zh-cn"] = "没有适配该资源的槽位",
     },
     feedback_asset_slot = {
         en = "Applying to %s",
+        ["zh-cn"] = "应用到 %s",
     },
     ui_tab_look = {
-        en = "Change to something",
+        en = "LOOK",
+        ["zh-cn"] = "外观",
     },
     ui_tab_meshes = {
         en = "MESHES",
+        ["zh-cn"] = "网格",
     },
     ui_tab_character = {
         en = "CHARACTER",
+        ["zh-cn"] = "角色",
     },
     ui_tab_presets = {
         en = "PRESETS",
+        ["zh-cn"] = "预设",
     },
     -- ui_footsteps_title = {
     --     en = "FOOTSTEPS",
@@ -1273,116 +1335,153 @@ return {
     -- },
     ui_body_title = {
         en = "BODY TYPE",
+        ["zh-cn"] = "体型",
     },
     ui_body_own = {
         en = "CHARACTER BODY",
+        ["zh-cn"] = "角色原生体型",
     },
     ui_body_male = {
         en = "MALE",
+        ["zh-cn"] = "男性",
     },
     ui_body_female = {
         en = "FEMALE",
+        ["zh-cn"] = "女性",
     },
     ui_body_muscular = {
         en = "MUSCULAR FEMALE",
+        ["zh-cn"] = "健硕女性",
     },
     ui_body_unavailable = {
         en = "No other body types",
+        ["zh-cn"] = "没有其他体型",
     },
     feedback_body_type_set = {
         en = "Body type changed",
+        ["zh-cn"] = "体型已更换",
     },
     feedback_body_unavailable = {
         en = "No such body for this character",
+        ["zh-cn"] = "该角色不支持此体型",
     },
     ui_mesh = {
         en = "MESH",
+        ["zh-cn"] = "网格",
     },
     ui_mesh_base = {
         en = "BASE",
+        ["zh-cn"] = "基础",
     },
     ui_mesh_details = {
         en = "%d MATERIALS   %d OVERRIDES",
+        ["zh-cn"] = "%d 个材质   %d 项覆盖",
     },
     ui_reset_meshes = {
         en = "RESET MESHES",
+        ["zh-cn"] = "重置网格",
     },
     ui_mesh_no_piece = {
         en = "No piece in this slot",
+        ["zh-cn"] = "此槽位没有部件",
     },
     ui_mesh_scanning = {
         en = "Scanning meshes",
+        ["zh-cn"] = "正在扫描网格",
     },
     ui_mesh_whole_piece = {
         en = "WHOLE PIECE",
+        ["zh-cn"] = "整个部件",
     },
     ui_isolate_piece = {
         en = "ISOLATE PIECE",
+        ["zh-cn"] = "单独显示部件",
     },
     ui_isolate_opacity = {
         en = "Other pieces opacity",
+        ["zh-cn"] = "其他部件不透明度",
     },
     feedback_isolate_on = {
         en = "Other pieces faded in the preview",
+        ["zh-cn"] = "预览中其他部件已淡化",
     },
     feedback_isolate_off = {
         en = "All pieces shown",
+        ["zh-cn"] = "全部部件已显示",
     },
     feedback_look_tab = {
         en = "Look",
+        ["zh-cn"] = "外观",
     },
     feedback_meshes_tab = {
         en = "Meshes",
+        ["zh-cn"] = "网格",
     },
     feedback_mesh_selected = {
         en = "Materials now target this mesh",
+        ["zh-cn"] = "材质目标切换至该网格",
     },
     feedback_mesh_cleared = {
         en = "Materials now target the whole piece",
+    	["zh-cn"] = "材质现在作用于整个部件",
     },
     feedback_mesh_hidden = {
         en = "Mesh hidden",
+	    ["zh-cn"] = "网格已隐藏",
     },
     feedback_mesh_shown = {
         en = "Mesh shown",
+        ["zh-cn"] = "网格已显示",
     },
     feedback_meshes_reset = {
         en = "Mesh changes reset",
+        ["zh-cn"] = "网格修改已重置",
     },
     feedback_meshes_all_hidden = {
         en = "All meshes hidden",
+        ["zh-cn"] = "全部网格已隐藏",
     },
     feedback_meshes_all_shown = {
         en = "All meshes shown",
+        ["zh-cn"] = "全部部件已显示"
     },
     ui_gizmo_move = {
         en = "MOVE",
+        ["zh-cn"] = "移动",              
     },
     ui_gizmo_rotate = {
         en = "ROTATE",
+        ["zh-cn"] = "旋转",              
     },
     ui_gizmo_scale = {
         en = "SCALE",
+        ["zh-cn"] = "缩放",              
     },
     ui_extra_item_pivot = {
         en = "ITEM PIVOT",
+        ["zh-cn"] = "物件枢轴",                    
     },
     ui_gizmos = {
         en = "GIZMOS",
+        ["zh-cn"] = "辅助控件",                    
     },
     ui_hide_all = {
         en = "HIDE ALL",
+        ["zh-cn"] = "全部隐藏",                    
     },
     ui_show_all = {
         en = "SHOW ALL",
+        ["zh-cn"] = "全部显示",                    
     },
     error_no_target_player = {
         en = "No target player",
+        ["zh-cn"] = "未选中目标玩家",                             
     },
     error_target_is_local_player = {
         en = "The local player uses the active look",
+	    ["zh-cn"] = "本地玩家正在使用当前外观",
     },
     feedback_mesh_material_unsupported = {
         en = "Not a per-mesh material",
+	    ["zh-cn"] = "该材质不支持按网格单独设置",      
     },
-}
