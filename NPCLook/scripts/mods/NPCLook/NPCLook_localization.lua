@@ -1485,3 +1485,4 @@ return {
         en = "Not a per-mesh material",
 	    ["zh-cn"] = "该材质不支持按网格单独设置",      
     },
+}

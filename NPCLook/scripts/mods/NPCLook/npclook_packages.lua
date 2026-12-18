@@ -128,6 +128,13 @@ function Packages.acquire(package_names, label)
         return nil, "no package manager"
     end
 
+    -- Queued loads start in a later frame and crash the game when the package is missing
+    for i = 1, #package_names do
+        if not Application.can_get_resource("package", package_names[i]) then
+            return nil, string.format("package %s does not exist", package_names[i])
+        end
+    end
+
     state.counter = state.counter + 1
 
     local lease = {
