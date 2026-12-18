@@ -6,6 +6,9 @@ local PlayerUnitStatus = require("scripts/utilities/attack/player_unit_status")
 local KILLER_TIME = 1.2
 local ENEMY_RADIUS = 10
 local ENEMY_INTERVAL = 0.25
+local SAMPLE_INTERVAL = 1 / 30
+-- Ground spots come 4 a second and weapon swaps are rarer, this covers the longest replay
+local HISTORY = 64
 
 local memory = {
     KILLER_TIME = KILLER_TIME,
@@ -13,17 +16,25 @@ local memory = {
 
 local native, store
 local clock = 0
+local next_sample = 0
 local next_look_around = 0
+local local_player
 local player
 local down
 local enemies = {}
+local side_system, broadphase, enemy_sides
+local you_x, you_y, you_z
+-- Ring buffers, the counts only go up
+local ground_count, ground_t, ground_x, ground_y, ground_z = 0, {}, {}, {}, {}
+local slot_count, slot_t, slot_name = 0, {}, {}
 
 function memory.init(native_module, store_module)
     native, store = native_module, store_module
 end
 
 local function follow_player()
-    local local_player = Managers.player:local_player_safe(1)
+    local_player = local_player or Managers.player:local_player_safe(1)
+
     local unit = local_player and local_player.player_unit
 
     unit = ALIVE[unit] and unit or nil
@@ -40,16 +51,20 @@ local function follow_player()
     end
 
     local unit_data = ScriptUnit.extension(unit, "unit_data_system")
+    local extension = Managers.state.extension
 
+    side_system = extension:system("side_system")
+    broadphase = extension:system("broadphase_system").broadphase
+    enemy_sides = nil
+    ground_count, slot_count = 0, 0
     player = {
         unit = unit,
-        player = local_player,
         character_state = unit_data:read_component("character_state"),
         inventory = unit_data:read_component("inventory"),
         inair = unit_data:read_component("inair_state"),
         state = nil,
         slot = nil,
-        slots = {},
+        look = nil,
         since = clock,
     }
 
@@ -59,75 +74,98 @@ end
 local function note_slot()
     local slot = player.inventory.wielded_slot
 
-    if slot == player.slot then
-        return
-    end
+    if slot ~= player.slot then
+        local i = slot_count % HISTORY + 1
 
-    local slots = player.slots
-
-    player.slot = slot
-    slots[#slots + 1] = { clock, slot }
-
-    -- The one before the window decides the starting slot
-    while slots[2] and slots[2][1] < clock - mod:get("replay_length") - 0.5 do
-        table.remove(slots, 1)
+        player.slot = slot
+        slot_count = slot_count + 1
+        slot_t[i], slot_name[i] = clock, slot
     end
 end
 
 local function slots_since(start)
-    local result = {}
+    local result, n = {}, 0
 
-    for _, change in ipairs(player.slots) do
-        if change[1] <= start then
-            result[1] = { 0, change[2] }
+    for count = math.max(slot_count - HISTORY + 1, 1), slot_count do
+        local i = (count - 1) % HISTORY + 1
+
+        -- The last one before the window decides the starting slot
+        if slot_t[i] <= start then
+            result[1], n = { 0, slot_name[i] }, 1
         else
-            result[#result + 1] = { change[1] - start, change[2] }
+            n = n + 1
+            result[n] = { slot_t[i] - start, slot_name[i] }
         end
     end
 
     return result
 end
 
--- Where you last stood, nobody can walk up to the bottom of a pit or over a ledge
+-- Where you stood, nobody can walk up to the bottom of a pit or over a ledge
 local function note_ground()
     if player.inair.on_ground and not PlayerUnitStatus.is_disabled_for_mission_failure(player.character_state) then
-        player.ground = { Vector3.to_elements(Unit.world_position(player.unit, 1)) }
+        local i = ground_count % HISTORY + 1
+
+        ground_count = ground_count + 1
+        ground_t[i], ground_x[i], ground_y[i], ground_z[i] = clock, you_x, you_y, you_z
     end
+end
+
+local function ground_at(start)
+    local oldest = math.max(ground_count - HISTORY + 1, 1)
+
+    if ground_count == 0 then
+        return { you_x, you_y, you_z }
+    end
+
+    local i
+
+    for count = ground_count, oldest, -1 do
+        i = (count - 1) % HISTORY + 1
+
+        if ground_t[i] <= start then
+            break
+        end
+    end
+
+    return { ground_x[i], ground_y[i], ground_z[i] }
 end
 
 local function look_around()
-    if clock < next_look_around then
-        return
-    end
-
     next_look_around = clock + ENEMY_INTERVAL
     note_ground()
 
-    local extension = Managers.state.extension
-    local side = extension:system("side_system").side_by_unit[player.unit]
-    local broadphase = extension:system("broadphase_system").broadphase
-    local position = Unit.world_position(player.unit, 1)
-    local found = side and Broadphase.query(broadphase, position, ENEMY_RADIUS, enemies, side:relation_side_names("enemy")) or 0
+    if not enemy_sides then
+        local side = side_system.side_by_unit[player.unit]
 
-    for i = 1, found do
-        native.watch(enemies[i], Vector3.distance(position, Unit.world_position(enemies[i], 1)))
+        enemy_sides = side and side:relation_side_names("enemy")
+
+        if not enemy_sides then
+            return
+        end
     end
+
+    native.watch(enemies, Broadphase.query(broadphase, Vector3(you_x, you_y, you_z), ENEMY_RADIUS, enemies, enemy_sides))
 end
 
+-- Only one the dll recorded, an old hit from far away isnt what killed you
 local function killer_unit()
     local reports = Managers.state.attack_report
     local ring = reports._ring_buffer
     local size = #ring
+    local newest = reports._write_index - 2
+    local unit = player.unit
 
-    for back = 1, size do
-        local report = ring[(reports._write_index - 1 - back) % size + 1]
-        local attacker = report.attacked_unit == player.unit and report.attacking_unit
+    for back = 0, size - 1 do
+        local report = ring[(newest - back) % size + 1]
+        local attacker = report.attacked_unit == unit and report.attacking_unit
 
-        if attacker and Unit.alive(attacker) then
+        if attacker and native.recorded(attacker) and Unit.alive(attacker) then
             local unit_data = ScriptUnit.has_extension(attacker, "unit_data_system")
+            local breed = unit_data and unit_data:breed()
 
-            if unit_data and Breed.is_minion(unit_data:breed()) then
-                return attacker, unit_data:breed()
+            if Breed.is_minion(breed) then
+                return attacker, breed
             end
         end
     end
@@ -156,23 +194,26 @@ end
 
 local function snapshot()
     local length = mod:get("replay_length")
-    local killer, breed = killer_unit()
-    local kept = native.keep(clock - length, clock, player.unit, killer, clock - KILLER_TIME)
+    local killer, killer_breed = killer_unit()
+    local profile = local_player:profile()
+    local breed = profile.archetype.breed
+    local kept = native.keep(clock - length, clock, player.unit, breed, killer, killer_breed and killer_breed.name, clock - KILLER_TIME)
 
     if not kept then
         return nil
     end
 
-    local profile = player.player:profile()
+    local start = math.max(clock - length, player.since)
+
+    player.look = player.look or store.look_of(profile)
 
     return {
         kept = kept,
-        position = player.ground or { Vector3.to_elements(Unit.world_position(player.unit, 1)) },
-        breed = profile.archetype.breed,
-        look = store.look_of(profile),
-        -- The clip starts no earlier than the ring did
-        slots = slots_since(math.max(clock - length, player.since)),
-        killer = killer and look_of(killer, breed),
+        position = ground_at(start),
+        breed = breed,
+        look = player.look,
+        slots = slots_since(start),
+        killer = killer and look_of(killer, killer_breed),
     }
 end
 
@@ -214,22 +255,34 @@ local function watch_state()
     return nil
 end
 
-function memory.update(now)
+function memory.update(now, x, y, z)
     clock = now
 
-    if not follow_player() then
+    if now < next_sample then
         return nil
     end
 
+    local due = next_sample + SAMPLE_INTERVAL
+
+    next_sample = due > now and due or now + SAMPLE_INTERVAL
+
+    -- The dll only follows a new unit from the next frame, the position is still the old units
+    if not follow_player() or not x or player.since == now then
+        return nil
+    end
+
+    you_x, you_y, you_z = x, y, z
     note_slot()
-    look_around()
+
+    if now >= next_look_around then
+        look_around()
+    end
 
     return watch_state()
 end
 
--- As if you died right now
 function memory.save()
-    return player and ALIVE[player.unit] and snapshot() or nil
+    return player and you_x and ALIVE[player.unit] and snapshot() or nil
 end
 
 -- A new replay length needs a new ring
@@ -240,6 +293,8 @@ end
 function memory.clear()
     player = nil
     down = nil
+    local_player = nil
+    you_x = nil
     native.follow(nil, 0)
 end
 

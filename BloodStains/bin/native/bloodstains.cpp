@@ -42,7 +42,7 @@ static bool read_image(const u8 *base, Image *image) {
     const u8 *header = pe + 24;
     *image = {};
     image->base = base;
-    // Exception directory, the start and end of every function
+    // Exception directory: start and end of every function
     image->functions = (const RUNTIME_FUNCTION *)(base + *(const u32 *)(header + 112 + 3 * 8));
     image->function_count = *(const u32 *)(header + 112 + 3 * 8 + 4) / sizeof(RUNTIME_FUNCTION);
     for (u32 i = 0; i < sections; ++i) {
@@ -246,7 +246,6 @@ static bool from_set_local(const Image &image) {
     return true;
 }
 
-// The node count is a movsxd [unit + nodes] in num_scene_graph_items
 static bool from_node_count(const Image &image) {
     Function fn;
     if (!function_named(image, "stingray::plugin_api::unit::num_scene_graph_items", &fn)) return false;
@@ -312,6 +311,11 @@ static u8 *unit_of(u32 handle) {
     const u8 *entry = table + (u64)index * 16;
     if (*(const u32 *)entry != ((handle >> 17) & engine.generation_mask)) return nullptr;
     return *(u8 *const *)(entry + 8);
+}
+
+// A lua unit is a light userdata holding handle x 4 + 1
+static u32 handle_of(const void *unit) {
+    return (u32)((uintptr_t)unit >> 2);
 }
 
 template <class T> static T field(const u8 *object, u32 offset) {
@@ -381,12 +385,12 @@ static void nlerp(const float *a, const float *b, float w, float *q) {
 
 static const double STEP = 1.0 / 30;
 static const double ENEMY_SECONDS = 1.5;
-// Not near anymore this long and its ring goes, a dead ones ring is kept a while for the killer
-static const double OUT_OF_REACH = 2;
+// Out of range this long and the ring is freed, a dead enemy keeps it a bit longer in case it was the killer
+static const double OUT_OF_RANGE = 2;
 static const double DEAD_KEEP = 3;
 static const int MAX_ENEMIES = 12;
 
-// A row per frame with only the bones that have turned or slid since the ring started, most of a skeleton never does
+// One row per frame, with only the bones that rotated or moved since the ring started. Most of a skeleton never does
 struct Ring {
     u32 handle = 0;
     u32 nodes = 0;
@@ -399,7 +403,7 @@ struct Ring {
     u32 used = 0, stride = 0;
     std::vector<double> times;
     std::vector<float> first;
-    std::vector<i16> turn, slide;
+    std::vector<i16> rotation, translation;
     std::vector<u8> rows;
 };
 
@@ -416,8 +420,8 @@ static void start_ring(Ring &r, u32 handle, u32 nodes, double seconds) {
     r.used = r.stride = 0;
     r.times.resize(r.capacity);
     r.first.resize((size_t)nodes * 16);
-    r.turn.assign(nodes, -1);
-    r.slide.assign(nodes, -1);
+    r.rotation.assign(nodes, -1);
+    r.translation.assign(nodes, -1);
     r.rows.clear();
 }
 
@@ -439,7 +443,7 @@ static i16 add_to_rows(Ring &r, const void *before, u32 size) {
     return (i16)(r.used - size);
 }
 
-static __m128i pack_turn(const float *local) {
+static __m128i pack_rotation(const float *local) {
     const __m128 scale = _mm_set1_ps(32767);
     return _mm_packs_epi32(_mm_cvtps_epi32(_mm_mul_ps(_mm_loadu_ps(local), scale)), _mm_cvtps_epi32(_mm_mul_ps(_mm_loadu_ps(local + 4), scale)));
 }
@@ -449,13 +453,12 @@ static int differs(const float *a, const float *b, float by) {
     return _mm_movemask_ps(_mm_cmpgt_ps(off, _mm_set1_ps(by)));
 }
 
-// A steady 30 a second whatever the frame rate
 static void record(Ring &r, const u8 *unit, double now) {
     const float *local = field<const float *>(unit, engine.locals);
     if (!r.written) {
         memcpy(r.first.data(), local, r.first.size() * 4);
-        // Where the unit stands has to be there even when it never moves
-        r.slide[0] = add_to_rows(r, &r.first[9], 12);
+        // Root translation is always stored, even if it never moves
+        r.translation[0] = add_to_rows(r, &r.first[9], 12);
         r.due = now;
     } else if (now < r.due) {
         return;
@@ -463,29 +466,29 @@ static void record(Ring &r, const u8 *unit, double now) {
     r.due = r.due + STEP > now ? r.due + STEP : now + STEP;
     u32 slot = r.written % r.capacity;
     for (u32 k = 0; k < r.nodes; ++k, local += 16) {
-        // Still bones take turns, a few samples late is early enough to notice one move
-        if (r.turn[k] < 0 && r.slide[k] < 0 && ((k + r.written) & 3)) continue;
+        // Bones that havent moved yet are checked every 4th sample, noticing a few samples late is fine
+        if (r.rotation[k] < 0 && r.translation[k] < 0 && ((k + r.written) & 3)) continue;
         const float *first = &r.first[(size_t)k * 16];
-        if (r.turn[k] < 0 && (differs(local, first, 1e-4f) | differs(local + 4, first + 4, 1e-4f))) {
+        if (r.rotation[k] < 0 && (differs(local, first, 1e-4f) | differs(local + 4, first + 4, 1e-4f))) {
             i16 before[8];
-            _mm_storeu_si128((__m128i *)before, pack_turn(first));
-            r.turn[k] = add_to_rows(r, before, 16);
+            _mm_storeu_si128((__m128i *)before, pack_rotation(first));
+            r.rotation[k] = add_to_rows(r, before, 16);
         }
-        if (r.slide[k] < 0 && (differs(local + 8, first + 8, 1e-3f) & 14)) r.slide[k] = add_to_rows(r, first + 9, 12);
+        if (r.translation[k] < 0 && (differs(local + 8, first + 8, 1e-3f) & 14)) r.translation[k] = add_to_rows(r, first + 9, 12);
         u8 *row = r.rows.data() + (size_t)slot * r.stride;
-        if (r.turn[k] >= 0) _mm_storeu_si128((__m128i *)(row + r.turn[k]), pack_turn(local));
-        if (r.slide[k] >= 0) memcpy(row + r.slide[k], local + 9, 12);
+        if (r.rotation[k] >= 0) _mm_storeu_si128((__m128i *)(row + r.rotation[k]), pack_rotation(local));
+        if (r.translation[k] >= 0) memcpy(row + r.translation[k], local + 9, 12);
     }
     r.times[slot] = now;
     ++r.written;
 }
 
 // Two axes are enough, the third is their cross
-static void turn_at(const Ring &r, u32 slot, u32 k, float *q) {
+static void rotation_at(const Ring &r, u32 slot, u32 k, float *q) {
     float m[9];
-    if (r.turn[k] < 0) memcpy(m, &r.first[(size_t)k * 16], 36);
+    if (r.rotation[k] < 0) memcpy(m, &r.first[(size_t)k * 16], 36);
     else {
-        const i16 *packed = (const i16 *)&r.rows[(size_t)slot * r.stride + r.turn[k]];
+        const i16 *packed = (const i16 *)&r.rows[(size_t)slot * r.stride + r.rotation[k]];
         for (int c = 0; c < 6; ++c) m[c] = packed[c] / 32767.0f;
         m[6] = m[1] * m[5] - m[2] * m[4];
         m[7] = m[2] * m[3] - m[0] * m[5];
@@ -494,8 +497,8 @@ static void turn_at(const Ring &r, u32 slot, u32 k, float *q) {
     matrix_to_quat(m, q);
 }
 
-static const float *place_at(const Ring &r, u32 slot, u32 k) {
-    return (const float *)&r.rows[(size_t)slot * r.stride + r.slide[k]];
+static const float *translation_at(const Ring &r, u32 slot, u32 k) {
+    return (const float *)&r.rows[(size_t)slot * r.stride + r.translation[k]];
 }
 
 static Ring *enemy_with(u32 handle) {
@@ -514,7 +517,8 @@ static Ring *free_ring(float distance) {
     return farthest;
 }
 
-EXPORT void bloodstains_follow(uint32_t handle, float seconds) {
+EXPORT void bloodstains_follow(const void *lua_unit, float seconds) {
+    u32 handle = handle_of(lua_unit);
     const u8 *unit = started ? unit_of(handle) : nullptr;
     if (!unit) {
         you.handle = 0;
@@ -524,24 +528,36 @@ EXPORT void bloodstains_follow(uint32_t handle, float seconds) {
     start_ring(you, handle, (u32)field<i32>(unit, engine.nodes), seconds);
 }
 
-EXPORT void bloodstains_watch(uint32_t handle, float distance) {
-    const u8 *unit = started ? unit_of(handle) : nullptr;
-    if (!unit) return;
-    Ring *r = enemy_with(handle);
-    if (!r) {
-        r = free_ring(distance);
-        if (!r) return;
-        start_ring(*r, handle, (u32)field<i32>(unit, engine.nodes), ENEMY_SECONDS);
+EXPORT void bloodstains_watch(const void *const *lua_units, int count) {
+    const u8 *player = started ? unit_of(you.handle) : nullptr;
+    if (!player) return;
+    const float *at = field<const float *>(player, engine.worlds) + 12;
+    for (int i = 0; i < count; ++i) {
+        u32 handle = handle_of(lua_units[i]);
+        const u8 *unit = unit_of(handle);
+        if (!unit) continue;
+        const float *p = field<const float *>(unit, engine.worlds) + 12;
+        float distance = sqrtf((p[0] - at[0]) * (p[0] - at[0]) + (p[1] - at[1]) * (p[1] - at[1]) + (p[2] - at[2]) * (p[2] - at[2]));
+        Ring *r = enemy_with(handle);
+        if (!r) {
+            r = free_ring(distance);
+            if (!r) continue;
+            start_ring(*r, handle, (u32)field<i32>(unit, engine.nodes), ENEMY_SECONDS);
+        }
+        r->distance = distance;
+        r->seen = last_now;
     }
-    r->distance = distance;
-    r->seen = last_now;
+}
+
+EXPORT int bloodstains_recorded(const void *lua_unit) {
+    return enemy_with(handle_of(lua_unit)) != nullptr;
 }
 
 // Deaths
 
 struct Window {
     Ring ring;
-    std::vector<float> reach;
+    std::vector<float> radius;
     double from = 0, to = 0;
 };
 
@@ -551,24 +567,24 @@ struct Kept {
 
 static std::vector<Kept> kept;
 
-static bool copy_window(const Ring &r, double from, double to, const float *reach, Window &w) {
+static bool copy_window(const Ring &r, double from, double to, const float *radius, Window &w) {
     if (r.written < 2) return false;
-    w = { r, std::vector<float>(reach, reach + r.nodes), from, to };
+    w = { r, std::vector<float>(radius, radius + r.nodes), from, to };
     return true;
 }
 
-EXPORT int bloodstains_keep(double from, double to, const float *reach, uint32_t killer, double killer_from, const float *killer_reach) {
+EXPORT int bloodstains_keep(double from, double to, const float *radius, const void *killer, double killer_from, const float *killer_radius) {
     if (!started) return -1;
-    // The very last moment too, not only up to the last of the 30 a second
+    // Record the exact moment of death too, not just the last 30 Hz sample
     const u8 *unit = unit_of(you.handle);
     if (unit && you.written && ring_time(you, you.written - 1) < last_now) {
         you.due = last_now;
         record(you, unit, last_now);
     }
     Kept k;
-    if (!copy_window(you, from, to, reach, k.you)) return -1;
-    const Ring *r = killer ? enemy_with(killer) : nullptr;
-    if (r) copy_window(*r, killer_from, to, killer_reach, k.killer);
+    if (!copy_window(you, from, to, radius, k.you)) return -1;
+    const Ring *r = killer ? enemy_with(handle_of(killer)) : nullptr;
+    if (r) copy_window(*r, killer_from, to, killer_radius, k.killer);
     kept.push_back(std::move(k));
     return (int)kept.size() - 1;
 }
@@ -583,20 +599,20 @@ EXPORT void bloodstains_forget(void) {
 
 // Clips
 
-// How far a joint may end up from where it was, a bone gets it divided by how far its children reach
+// Target joint position error in meters, a bones rotation error is this divided by its radius
 static const float TOLERANCE = 0.0014f;
 // Below a half so a coefficient that barely counts becomes 0
 static const float ROUNDING = 0.33f;
-static const float PLACE_UNIT = 1.0f / 4096;
+static const float POSITION_UNIT = 1.0f / 4096;
 static const int MAX_FRAMES = 511;
-// A turn part is at most half the root of 2, times this it still fits 13 bits
-static const float TURN_UNITS = 5790;
+// The three smaller quaternion components are at most 1/sqrt(2), times this they fit in 13 bits
+static const float QUAT_SCALE = 5790;
 
-struct Odds {
+struct Probability {
     u16 fast = 32768, slow = 32768;
 };
 
-// Binary arithmetic coder, reading and writing share every line of the model
+// Binary arithmetic coder, encode and decode share the same model code
 struct Coder {
     std::vector<u8> *out;
     const u8 *in, *end;
@@ -612,19 +628,19 @@ struct Coder {
         return in < end ? *in++ : 0;
     }
 
-    int bit(int value, Odds &odds) {
-        u32 p = ((u32)odds.fast + odds.slow) / 2;
+    int bit(int value, Probability &prob) {
+        u32 p = ((u32)prob.fast + prob.slow) / 2;
         p = p < 64 ? 64 : p > 65472 ? 65472 : p;
         u32 middle = low + (u32)(((u64)(high - low) * p) >> 16);
         if (!out) value = code <= middle;
         if (value) {
             high = middle;
-            odds.fast += (65535 - odds.fast) >> 4;
-            odds.slow += (65535 - odds.slow) >> 6;
+            prob.fast += (65535 - prob.fast) >> 4;
+            prob.slow += (65535 - prob.slow) >> 6;
         } else {
             low = middle + 1;
-            odds.fast -= odds.fast >> 4;
-            odds.slow -= odds.slow >> 6;
+            prob.fast -= prob.fast >> 4;
+            prob.slow -= prob.slow >> 6;
         }
         while (!((low ^ high) >> 24)) {
             if (out) out->push_back((u8)(high >> 24));
@@ -635,10 +651,10 @@ struct Coder {
         return value;
     }
 
-    u32 plain(int bits, u32 value = 0) {
+    u32 raw(int bits, u32 value = 0) {
         u32 read = 0;
         for (int i = bits - 1; i >= 0; --i) {
-            Odds even;
+            Probability even;
             read = read << 1 | (u32)bit(value >> i & 1, even);
         }
         return read;
@@ -656,11 +672,11 @@ static int bit_length(u32 v) {
 }
 
 struct Model {
-    Odds kept, turns, slides;
-    Odds length[512];
-    Odds size[4][12][6];
+    Probability kept, rotation, translation;
+    Probability length[512];
+    Probability size[4][12][6];
 
-    // The two before it in this channel and the same place in the channel before say how big one likely is
+    // Context is the two previous coefficients and the neighbours in the previous channel
     void channel(Coder &c, std::vector<int> &q, const std::vector<int> *beside) {
         int count = (int)q.size(), used = count;
         while (used && !q[used - 1]) --used;
@@ -679,10 +695,10 @@ struct Model {
             while (n < 14 && c.bit(m > n, size[n < 3 ? n : 3][n < 2 ? near_by : near_by / 3][context])) ++n;
             if (n == 14) {
                 int more = c.out ? bit_length(m - 13) - 1 : 0, read = 0;
-                while (c.plain(1, read < more)) ++read;
-                n = 13 + (1u << read | c.plain(read, m - 13));
+                while (c.raw(1, read < more)) ++read;
+                n = 13 + (1u << read | c.raw(read, m - 13));
             }
-            q[i] = n && c.plain(1, q[i] < 0) ? -(int)n : (int)n;
+            q[i] = n && c.raw(1, q[i] < 0) ? -(int)n : (int)n;
             before = last;
             last = n;
         }
@@ -720,7 +736,7 @@ static void from_coefficients(const std::vector<float> &table, const std::vector
     }
 }
 
-static float reach_of(u32 step) {
+static float radius_of(u32 step) {
     return 0.02f * powf(2, step / 8.0f);
 }
 
@@ -736,16 +752,16 @@ static void normalize(float *q) {
     for (int c = 0; c < 4; ++c) q[c] /= length;
 }
 
-// Largest component left out and rebuilt from the others
-static void code_turn(Coder &c, float *q) {
+// Smallest three, the largest component is rebuilt from the others
+static void code_quat(Coder &c, float *q) {
     int big = 0;
     for (int n = 1; n < 4; ++n)
         if (fabsf(q[n]) > fabsf(q[big])) big = n;
     float sign = q[big] < 0 ? -1.0f : 1.0f, sum = 0;
-    big = (int)c.plain(2, big);
+    big = (int)c.raw(2, big);
     for (int n = 0; n < 4; ++n) {
         if (n == big) continue;
-        q[n] = ((float)c.plain(13, (u32)lroundf(q[n] * sign * TURN_UNITS) + 4096) - 4096) / TURN_UNITS;
+        q[n] = ((float)c.raw(13, (u32)lroundf(q[n] * sign * QUAT_SCALE) + 4096) - 4096) / QUAT_SCALE;
         sum += q[n] * q[n];
     }
     q[big] = sqrtf(sum < 1 ? 1 - sum : 0);
@@ -782,18 +798,18 @@ static void write_clip(const Window &w, std::vector<u8> &out) {
     std::vector<float> table = cosines(frames), q((size_t)frames * 4), x(frames);
     std::vector<int> channels[7];
     for (std::vector<int> &channel : channels) channel.resize(frames);
-    c.plain(16, r.nodes);
-    c.plain(9, frames);
-    float spread = TOLERANCE * sqrtf((float)frames);
+    c.raw(16, r.nodes);
+    c.raw(9, frames);
+    float quant = TOLERANCE * sqrtf((float)frames);
     for (u32 k = 0; k < r.nodes; ++k) {
-        if (!c.bit(w.reach[k] > 0, model->kept)) continue;
+        if (!c.bit(w.radius[k] > 0, model->kept)) continue;
         float mean[4] = {};
-        bool turns = r.turn[k] >= 0, slides = r.slide[k] >= 0;
-        if (turns) {
+        bool rotates = r.rotation[k] >= 0, translates = r.translation[k] >= 0;
+        if (rotates) {
             for (u32 f = 0; f < frames; ++f) {
                 float a[4], b[4], *at = &q[(size_t)f * 4];
-                turn_at(r, slot[f], k, a);
-                turn_at(r, after[f], k, b);
+                rotation_at(r, slot[f], k, a);
+                rotation_at(r, after[f], k, b);
                 nlerp(a, b, blend[f], at);
                 if (f && at[0] * at[-4] + at[1] * at[-3] + at[2] * at[-2] + at[3] * at[-1] < 0)
                     for (int n = 0; n < 4; ++n) at[n] = -at[n];
@@ -801,45 +817,45 @@ static void write_clip(const Window &w, std::vector<u8> &out) {
             }
             normalize(mean);
         } else {
-            turn_at(r, 0, k, mean);
+            rotation_at(r, 0, k, mean);
         }
         float whole[4] = { mean[0], mean[1], mean[2], mean[3] };
-        code_turn(c, mean);
-        // The coded mean may be the same turn with the other sign
+        code_quat(c, mean);
+        // The decoded mean can come back with the opposite sign
         float side = whole[0] * mean[0] + whole[1] * mean[1] + whole[2] * mean[2] + whole[3] * mean[3] < 0 ? -1.0f : 1.0f;
-        float step = roundf(8 * log2f(w.reach[k] / 0.02f));
-        u32 reach = step < 0 ? 0 : step > 63 ? 63 : (u32)step;
-        if (turns) {
+        float step = roundf(8 * log2f(w.radius[k] / 0.02f));
+        u32 radius = step < 0 ? 0 : step > 63 ? 63 : (u32)step;
+        if (rotates) {
             float back[4] = { -mean[0], -mean[1], -mean[2], mean[3] };
             for (u32 f = 0; f < frames; ++f) {
-                float turned[4];
-                multiply(back, &q[(size_t)f * 4], turned);
-                for (int n = 0; n < 4; ++n) q[(size_t)f * 4 + n] = turned[n] * side - (n == 3);
+                float relative[4];
+                multiply(back, &q[(size_t)f * 4], relative);
+                for (int n = 0; n < 4; ++n) q[(size_t)f * 4 + n] = relative[n] * side - (n == 3);
             }
             for (int n = 0; n < 4; ++n) {
                 for (u32 f = 0; f < frames; ++f) x[f] = q[(size_t)f * 4 + n];
-                to_coefficients(table, x.data(), spread / reach_of(reach), channels[n]);
+                to_coefficients(table, x.data(), quant / radius_of(radius), channels[n]);
             }
-            turns = any(channels, 4);
+            rotates = any(channels, 4);
         }
-        if (c.bit(turns, model->turns)) {
-            c.plain(6, reach);
+        if (c.bit(rotates, model->rotation)) {
+            c.raw(6, radius);
             for (int n = 0; n < 4; ++n) model->channel(c, channels[n], n ? &channels[n - 1] : nullptr);
         }
         float base[3];
-        for (int n = 0; slides && n < 3; ++n) {
+        for (int n = 0; translates && n < 3; ++n) {
             for (u32 f = 0; f < frames; ++f) {
-                float a = place_at(r, slot[f], k)[n], b = place_at(r, after[f], k)[n];
+                float a = translation_at(r, slot[f], k)[n], b = translation_at(r, after[f], k)[n];
                 x[f] = a + (b - a) * blend[f];
             }
-            base[n] = roundf(x[0] / PLACE_UNIT);
-            for (u32 f = 0; f < frames; ++f) x[f] -= base[n] * PLACE_UNIT;
-            to_coefficients(table, x.data(), spread, channels[4 + n]);
+            base[n] = roundf(x[0] / POSITION_UNIT);
+            for (u32 f = 0; f < frames; ++f) x[f] -= base[n] * POSITION_UNIT;
+            to_coefficients(table, x.data(), quant, channels[4 + n]);
         }
-        // Not moving in this window still counts when it isnt where it started
-        if (c.bit(slides, model->slides))
+        // Still sent when nothing moves in the window, the bone can sit away from its rest position
+        if (c.bit(translates, model->translation))
             for (int n = 0; n < 3; ++n) {
-                c.plain(24, (u32)((i32)base[n] + (1 << 23)));
+                c.raw(24, (u32)((i32)base[n] + (1 << 23)));
                 model->channel(c, channels[4 + n], n ? &channels[3 + n] : nullptr);
             }
     }
@@ -849,7 +865,6 @@ static void write_clip(const Window &w, std::vector<u8> &out) {
     memcpy(&out[size_at], &size, 4);
 }
 
-// A frame every step in memory, playback only blends two neighbours
 struct Clip {
     u32 size;
     u32 count;
@@ -868,49 +883,49 @@ enum { ROTATES = 1, MOVES = 2, KEPT = 4 };
 static void read_clip(const u8 *bytes, size_t size, std::vector<u8> &out) {
     Coder c(bytes, size);
     Model *model = new Model;
-    u32 nodes = c.plain(16), frames = c.plain(9), frame_size = 0;
+    u32 nodes = c.raw(16), frames = c.raw(9), frame_size = 0;
     std::vector<float> table = cosines(frames), x((size_t)frames * 4);
     std::vector<int> channels[4];
     for (std::vector<int> &channel : channels) channel.resize(frames);
     std::vector<Rest> rest(nodes);
     std::vector<u8> flags(nodes);
-    std::vector<std::vector<i16>> turns(nodes);
-    std::vector<std::vector<float>> slides(nodes);
-    float spread = TOLERANCE * sqrtf((float)frames);
+    std::vector<std::vector<i16>> rotations(nodes);
+    std::vector<std::vector<float>> translations(nodes);
+    float quant = TOLERANCE * sqrtf((float)frames);
     for (u32 k = 0; k < nodes; ++k) {
         if (!c.bit(0, model->kept)) continue;
         flags[k] = KEPT;
         float *mean = rest[k].q;
-        code_turn(c, mean);
-        if (c.bit(0, model->turns)) {
+        code_quat(c, mean);
+        if (c.bit(0, model->rotation)) {
             flags[k] |= ROTATES;
             frame_size += 8;
-            float unit = spread / reach_of(c.plain(6));
+            float unit = quant / radius_of(c.raw(6));
             for (int n = 0; n < 4; ++n) {
                 std::fill(channels[n].begin(), channels[n].end(), 0);
                 model->channel(c, channels[n], n ? &channels[n - 1] : nullptr);
                 from_coefficients(table, channels[n], unit, &x[(size_t)n * frames]);
             }
-            turns[k].resize((size_t)frames * 4);
+            rotations[k].resize((size_t)frames * 4);
             for (u32 f = 0; f < frames; ++f) {
-                float turned[4] = { x[f], x[frames + f], x[2 * frames + f], x[3 * frames + f] + 1 }, q[4];
-                multiply(mean, turned, q);
+                float delta[4] = { x[f], x[frames + f], x[2 * frames + f], x[3 * frames + f] + 1 }, q[4];
+                multiply(mean, delta, q);
                 normalize(q);
-                for (int n = 0; n < 4; ++n) turns[k][(size_t)f * 4 + n] = pack(q[n]);
+                for (int n = 0; n < 4; ++n) rotations[k][(size_t)f * 4 + n] = pack(q[n]);
             }
         }
-        if (c.bit(0, model->slides)) {
+        if (c.bit(0, model->translation)) {
             flags[k] |= MOVES;
             frame_size += 12;
-            slides[k].resize((size_t)frames * 3);
+            translations[k].resize((size_t)frames * 3);
             for (int n = 0; n < 3; ++n) {
-                float base = ((i32)c.plain(24) - (1 << 23)) * PLACE_UNIT;
+                float base = ((i32)c.raw(24) - (1 << 23)) * POSITION_UNIT;
                 std::fill(channels[n].begin(), channels[n].end(), 0);
                 model->channel(c, channels[n], n ? &channels[n - 1] : nullptr);
-                from_coefficients(table, channels[n], spread, x.data());
-                for (u32 f = 0; f < frames; ++f) slides[k][(size_t)f * 3 + n] = base + x[f];
+                from_coefficients(table, channels[n], quant, x.data());
+                for (u32 f = 0; f < frames; ++f) translations[k][(size_t)f * 3 + n] = base + x[f];
             }
-            memcpy(rest[k].p, slides[k].data(), 12);
+            memcpy(rest[k].p, translations[k].data(), 12);
         }
     }
     delete model;
@@ -923,8 +938,8 @@ static void read_clip(const u8 *bytes, size_t size, std::vector<u8> &out) {
     at += flags_size;
     for (u32 f = 0; f < frames; ++f)
         for (u32 k = 0; k < nodes; ++k) {
-            if (flags[k] & ROTATES) memcpy(at, &turns[k][(size_t)f * 4], 8), at += 8;
-            if (flags[k] & MOVES) memcpy(at, &slides[k][(size_t)f * 3], 12), at += 12;
+            if (flags[k] & ROTATES) memcpy(at, &rotations[k][(size_t)f * 4], 8), at += 8;
+            if (flags[k] & MOVES) memcpy(at, &translations[k][(size_t)f * 3], 12), at += 12;
         }
 }
 
@@ -968,7 +983,7 @@ static bool read_file(const char *path, std::vector<u8> &out) {
 // Detached, a joinable thread left at game exit would take the game down
 static std::atomic<int> saving;
 
-// Takes a frame or two, so it runs beside the game
+// Encoding takes a frame or two, so it runs on its own thread
 EXPORT int bloodstains_save(int index, const char *path) {
     if (index < 0 || index >= (int)kept.size() || !kept[index].you.ring.nodes) return 0;
     ++saving;
@@ -1082,13 +1097,18 @@ static void pose(Playing &p, u8 *unit, double now) {
     p.posed = true;
 }
 
-EXPORT int bloodstains_frame(double now, float *you_at) {
-    if (!started) return 0;
+// When it needs the next call: the next sample, or the next frame while a ghost plays. you_at[3] is 1 with a position
+EXPORT double bloodstains_frame(double now, float *you_at) {
+    double wake = now + STEP;
+    if (!started) return wake;
     last_now = now;
     const u8 *player = unit_of(you.handle);
+    you_at[3] = 0;
     if (player) {
         record(you, player, now);
         memcpy(you_at, field<const float *>(player, engine.worlds) + 12, 12);
+        you_at[3] = 1;
+        if (you.due < wake) wake = you.due;
     }
     for (Ring &r : enemies) {
         if (!r.handle) continue;
@@ -1097,16 +1117,23 @@ EXPORT int bloodstains_frame(double now, float *you_at) {
             r.gone = true;
             r.seen = now;
         }
-        if (now - r.seen > (r.gone ? DEAD_KEEP : OUT_OF_REACH)) r.handle = 0;
-        else if (unit) record(r, unit, now);
+        if (now - r.seen > (r.gone ? DEAD_KEEP : OUT_OF_RANGE)) r.handle = 0;
+        else if (unit) {
+            record(r, unit, now);
+            if (r.due < wake) wake = r.due;
+        }
     }
     for (Playing &p : playing) {
         if (!p.clip) continue;
         u8 *unit = unit_of(p.handle);
-        if (unit) pose(p, unit, now);
-        else p.clip = nullptr;
+        if (unit) {
+            pose(p, unit, now);
+            wake = now;
+        } else {
+            p.clip = nullptr;
+        }
     }
-    return player != nullptr;
+    return wake;
 }
 
 // A power cut can leave a file cut short or all zeros, reading that would take the game down
@@ -1154,7 +1181,8 @@ EXPORT int bloodstains_clip(int index, int which, float *out) {
     return 1;
 }
 
-EXPORT int bloodstains_play(int index, int which, uint32_t handle, double start) {
+EXPORT int bloodstains_play(int index, int which, const void *lua_unit, double start) {
+    u32 handle = handle_of(lua_unit);
     const u8 *unit = started ? unit_of(handle) : nullptr;
     if (!unit || index < 0 || index >= 16 || (u32)which >= loaded[index].count) return -1;
     if ((u32)field<i32>(unit, engine.nodes) != clip_of(index, which)->count) return -1;
@@ -1189,7 +1217,6 @@ EXPORT void bloodstains_unload(int index) {
     for (std::vector<u8> &c : loaded[index].clips) c = std::vector<u8>();
 }
 
-// A new world, nothing of the old one may be touched again
 EXPORT void bloodstains_reset(void) {
     you.handle = 0;
     for (Ring &r : enemies) r.handle = 0;

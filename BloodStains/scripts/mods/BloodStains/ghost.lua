@@ -1,3 +1,5 @@
+local mod = get_mod("BloodStains")
+local Breed = require("scripts/utilities/breed")
 local Breeds = require("scripts/settings/breed/breeds")
 local MasterItems = require("scripts/backend/master_items")
 local ProfileUtils = require("scripts/utilities/profile_utils")
@@ -13,13 +15,13 @@ local HIDDEN_FADE = 0.9
 local WARM_FRAMES = 3
 -- Characters nobody needs right now, kept for the next stain with the same look
 local SPARE_BODIES = 2
--- Breed height x 1.3 plus a margin, same as the cutscenes
-local TOPS = { human = 2.6, cryptic = 2.6, ogryn = 3.8 }
+-- Above the head, same as the cutscenes
+local HEIGHT_SCALE = 1.3
 local EYES = { "j_lefteye", "j_righteye" }
--- Same red outline as a tagged enemy
 local RED = { 1, 0.005, 0 }
 local PLAYER_OUTLINE = "player_outline_general"
 local MINION_OUTLINE = "minion_outline"
+local NO_SOUND = {}
 
 local ghost = {}
 
@@ -28,6 +30,8 @@ local killer_time
 local spawn_counter = 0
 local world
 local bodies = {}
+local silent_units, silent_sources = {}, {}
+local spawning = false
 
 function ghost.init(native_module, killer_seconds)
     native = native_module
@@ -44,11 +48,93 @@ local function units_in(unit, list)
     return list
 end
 
-local function red(unit, layer)
+-- Sounds
+
+-- Flow plays from inside the spawn, before there is a unit to name
+local function quietly(func, ...)
+    spawning = true
+
+    local ok, a, b = pcall(func, ...)
+
+    spawning = false
+
+    if not ok then
+        error(a, 0)
+    end
+
+    return a, b
+end
+
+local function silence(units)
+    for _, unit in ipairs(units) do
+        silent_units[unit] = true
+    end
+end
+
+-- Handles and source ids get reused for other units once these are gone
+local function unsilence(units)
+    for _, unit in ipairs(units) do
+        silent_units[unit] = nil
+    end
+
+    for id, unit in pairs(silent_sources) do
+        if not silent_units[unit] then
+            silent_sources[id] = nil
+        end
+    end
+end
+
+local function made_source(func, t)
+    local made = func(t)
+    local unit = t.Unit or t.unit
+
+    if unit and made.source_id and (spawning or bodies[1] and silent_units[unit]) then
+        silent_units[unit] = true
+        silent_sources[made.source_id] = unit
+    end
+
+    return made
+end
+
+mod:hook(WwiseFlowCallbacks, "wwise_make_manual_source", made_source)
+mod:hook(WwiseFlowCallbacks, "wwise_make_auto_source", made_source)
+
+mod:hook(WwiseFlowCallbacks, "wwise_destroy_manual_source", function(func, t)
+    local id = t.Source_Id or t.source_id
+
+    if id then
+        silent_sources[id] = nil
+    end
+
+    return func(t)
+end)
+
+-- Every flow sound in the game goes through here, so bail out early without ghosts
+mod:hook(WwiseFlowCallbacks, "wwise_trigger_event", function(func, t)
+    if spawning or bodies[1] and (silent_units[t.Unit or t.unit] or silent_sources[t.Existing_Source_Id or t.existing_source_id]) then
+        return NO_SOUND
+    end
+
+    return func(t)
+end)
+
+-- Looks
+
+-- The outline doesnt dissolve or fade with the rest, so its only on while playing
+local function outline(unit, layer, shown)
     for _, part in ipairs(units_in(unit, {})) do
-        Unit.set_material_layer(part, layer, true)
+        Unit.set_material_layer(part, layer, shown)
+    end
+end
+
+local function red(unit)
+    local parts = units_in(unit, {})
+
+    for _, part in ipairs(parts) do
         Unit.disable_physics(part)
     end
+
+    silence(parts)
 
     Unit.set_vector3_for_materials(unit, "outline_color", Vector3(RED[1], RED[2], RED[3]), true)
     Unit.set_unit_culling(unit, false, true)
@@ -59,7 +145,7 @@ local function red(unit, layer)
     end
 end
 
--- The games own fade (the cloaked zealot one), from the breeds fade node like the fade system does
+-- Same fade as a cloaked zealot, from the breeds fade node like the fade system does
 local function faded(unit, breed, min_fade)
     local fade = Managers.state.extension:system("fade_system")._fade_system
 
@@ -113,7 +199,7 @@ local function spawn_killer(killer, loaded)
     Matrix4x4.set_scale(pose, Vector3(killer.scale, killer.scale, killer.scale))
 
     local spawner = UIUnitSpawner:new(world)
-    local unit = spawner:spawn_unit(breed.base_unit, pose)
+    local unit = quietly(spawner.spawn_unit, spawner, breed.base_unit, pose)
     local parts, hidden_items = {}, {}
     local settings = { world = world, unit_spawner = spawner, character_unit = unit, item_definitions = definitions, is_minion = true }
 
@@ -123,15 +209,19 @@ local function spawn_killer(killer, loaded)
         end
     end
 
+    -- Spawned on the unwielded node and the wielded one moved over, as the games minions do
     for _, entry in ipairs(killer.items) do
         local item = definitions[entry.name]
         local node = item.unwielded_attach_node or item.attach_node
 
-        -- Same as the games minion items, the script component path links straight to the wielded node
-        settings.from_script_component = entry.wielded
         settings.attach_pose = Unit.world_pose(unit, tonumber(node) or Unit.node(unit, node))
 
-        local item_unit, attachments = VisualLoadoutCustomization.spawn_item(item, settings, unit, false, false, false)
+        local item_unit, attachments = quietly(VisualLoadoutCustomization.spawn_item, item, settings, unit, false, false, false)
+
+        if entry.wielded then
+            World.unlink_unit(world, item_unit, item.reset_scene_graph_on_unlink)
+            World.link_unit(world, item_unit, 1, unit, Unit.node(unit, item.wielded_attach_node), true)
+        end
 
         parts[#parts + 1] = item_unit
 
@@ -144,7 +234,7 @@ local function spawn_killer(killer, loaded)
         end
     end
 
-    red(unit, MINION_OUTLINE)
+    red(unit)
 
     local spawned = { unit = unit, spawner = spawner, parts = parts, hidden_items = hidden_items, duration = duration, fade = faded(unit, breed, 1) }
 
@@ -169,6 +259,8 @@ local function remove_killer(killer)
 
     spawner:mark_for_deletion(killer.unit)
     spawner:remove_pending_units()
+    killer.parts[#killer.parts + 1] = killer.unit
+    unsilence(killer.parts)
 end
 
 local function update_killer(killer, loaded, t, ends, over)
@@ -176,10 +268,16 @@ local function update_killer(killer, loaded, t, ends, over)
         return
     end
 
+    -- Shown a frame later, once the dll has posed it
     if not killer.playing then
-        killer.shown_at = t
         killer.playing = native.play(loaded, 1, killer.unit, ends - killer.duration)
+        return
+    end
+
+    if not killer.shown_at then
+        killer.shown_at = t
         show_killer(killer, true)
+        outline(killer.unit, MINION_OUTLINE, true)
     end
 
     local hidden = over > 0 and math.min(over / MATERIALIZE_OUT, 1) or 1 - math.min((t - killer.shown_at) / KILLER_IN, 1)
@@ -259,7 +357,6 @@ local function materialize(body, progress, leaving)
     end
 end
 
--- Another class or build has to load its packages first
 local function spawn_body(stain)
     local profile = ProfileUtils.unpack_profile(stain.look)
     local position = stain.position
@@ -268,7 +365,7 @@ local function spawn_body(stain)
 
     spawn_counter = spawn_counter + 1
     spawner:set_visibility(false)
-    spawner:spawn_profile(profile, Vector3(position[1], position[2], position[3]), Quaternion.identity(), nil, nil, nil, nil, nil, false, false, nil, true, { ignore = true })
+    quietly(spawner.spawn_profile, spawner, profile, Vector3(position[1], position[2], position[3]), Quaternion.identity(), nil, nil, nil, nil, nil, false, false, nil, true, { ignore = true })
     bodies[#bodies + 1] = body
 
     return body
@@ -278,8 +375,8 @@ local function setup_body(body)
     local unit = body.spawner:spawned_character_unit()
 
     body.unit = unit
-    body.top = TOPS[body.breed]
-    red(unit, PLAYER_OUTLINE)
+    body.top = Breed.height(unit, Breeds[body.breed]) * HEIGHT_SCALE * Unit.local_scale(unit, 1).z + 0.1
+    red(unit)
     Unit.set_permutation_for_materials(unit, "HAS_DEMATERIALIZE", true, true)
     body.eyes_shown = true
     show_eyes(body, false)
@@ -291,12 +388,8 @@ local function setup_body(body)
 end
 
 local function update_body(body, dt, t)
-    if body.ready then
-        return
-    end
-
     if not body.unit then
-        body.spawner:update(dt, t)
+        quietly(body.spawner.update, body.spawner, dt, t)
 
         if body.spawner:spawned() then
             setup_body(body)
@@ -316,12 +409,14 @@ end
 
 local function remove_body(index)
     local body = table.remove(bodies, index)
+    local units = body.unit and units_in(body.unit, {}) or {}
 
     if body.unit then
         Fade.unregister_unit(body.fade, body.unit)
     end
 
     body.spawner:destroy()
+    unsilence(units)
 end
 
 local function take_body(stain)
@@ -361,7 +456,12 @@ local function rest(g)
     native.stop(g.playing)
     g.playing = nil
     g.body.whole = false
-    g.body.spawner:set_visibility(false)
+
+    if g.shown then
+        g.shown = false
+        g.body.spawner:set_visibility(false)
+        outline(g.body.unit, PLAYER_OUTLINE, false)
+    end
 
     local killer = g.killer
 
@@ -370,8 +470,12 @@ local function rest(g)
             native.stop(killer.playing)
         end
 
-        killer.playing, killer.hidden = nil, nil
-        show_killer(killer, false)
+        if killer.shown_at then
+            show_killer(killer, false)
+            outline(killer.unit, MINION_OUTLINE, false)
+        end
+
+        killer.playing, killer.hidden, killer.shown_at = nil, nil, nil
     end
 end
 
@@ -387,13 +491,14 @@ function ghost.enter(new_world, stain)
 end
 
 function ghost.leave(world_exists)
-    for i = #bodies, 1, -1 do
-        if world_exists then
+    if world_exists then
+        for i = #bodies, 1, -1 do
             remove_body(i)
         end
     end
 
     bodies = {}
+    silent_units, silent_sources = {}, {}
     world = nil
 end
 
@@ -417,7 +522,6 @@ function ghost.play(stain, t)
     g.start = t
     g.next_slot = 1
     g.playing = native.play(g.loaded, 0, g.body.unit, t)
-    g.body.spawner:set_visibility(g.playing ~= nil)
 end
 
 function ghost.stop(stain)
@@ -467,6 +571,13 @@ local function update_ghost(stain, t)
         return
     end
 
+    -- A frame after play, so it shows up already posed
+    if not g.shown then
+        g.shown = true
+        body.spawner:set_visibility(true)
+        outline(body.unit, PLAYER_OUTLINE, true)
+    end
+
     local time = t - g.start
     local slots = stain.slots
 
@@ -495,12 +606,18 @@ local function update_ghost(stain, t)
     end
 end
 
-function ghost.update(stains, dt, t)
-    for _, body in ipairs(bodies) do
-        update_body(body, dt, t)
+function ghost.update(stains, count, dt, t)
+    for i = 1, #bodies do
+        local body = bodies[i]
+
+        if not body.ready then
+            update_body(body, dt, t)
+        end
     end
 
-    for _, stain in ipairs(stains) do
+    for i = 1, count do
+        local stain = stains[i]
+
         if stain.ghost then
             update_ghost(stain, t)
         end

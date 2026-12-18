@@ -26,10 +26,11 @@ BLOODSTAINS_API const char *bloodstains_error(void);
 BLOODSTAINS_API void bloodstains_engine(BloodStainsEngine *out);
 BLOODSTAINS_API void bloodstains_use(const BloodStainsEngine *engine);
 
-BLOODSTAINS_API void bloodstains_follow(uint32_t handle, float seconds);
-BLOODSTAINS_API void bloodstains_watch(uint32_t handle, float distance);
-BLOODSTAINS_API int bloodstains_frame(double now, float *you);
-BLOODSTAINS_API int bloodstains_keep(double from, double to, const float *reach, uint32_t killer, double killer_from, const float *killer_reach);
+BLOODSTAINS_API void bloodstains_follow(const void *unit, float seconds);
+BLOODSTAINS_API void bloodstains_watch(const void *const *units, int count);
+BLOODSTAINS_API int bloodstains_recorded(const void *unit);
+BLOODSTAINS_API double bloodstains_frame(double now, float *you);
+BLOODSTAINS_API int bloodstains_keep(double from, double to, const float *radius, const void *killer, double killer_from, const float *killer_radius);
 BLOODSTAINS_API int bloodstains_save(int kept, const char *path);
 BLOODSTAINS_API void bloodstains_drop(int kept);
 BLOODSTAINS_API void bloodstains_forget(void);
@@ -37,7 +38,7 @@ BLOODSTAINS_API void bloodstains_reset(void);
 
 BLOODSTAINS_API int bloodstains_load(const char *path);
 BLOODSTAINS_API int bloodstains_clip(int loaded, int which, float *out);
-BLOODSTAINS_API int bloodstains_play(int loaded, int which, uint32_t handle, double start);
+BLOODSTAINS_API int bloodstains_play(int loaded, int which, const void *unit, double start);
 BLOODSTAINS_API void bloodstains_stop(int playing);
 BLOODSTAINS_API void bloodstains_unload(int loaded);
 

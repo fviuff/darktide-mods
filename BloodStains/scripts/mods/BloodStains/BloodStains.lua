@@ -1,14 +1,9 @@
 local mod = get_mod("BloodStains")
 
--- The console formats logged lines again, a % in there errors
-local function plain(text)
-    return (tostring(text):gsub("%%", ""))
-end
-
 local native = mod:io_dofile("BloodStains/scripts/mods/BloodStains/native")
 
 if native.error then
-    mod:error("bin/bloodstains.dll: %s", plain(native.error))
+    mod:error("bin/bloodstains.dll: %s", native.error)
     return
 end
 
@@ -23,19 +18,24 @@ store.init(native)
 local TRIGGER_RADIUS = 3
 local TRIGGER_HEIGHT = 1.5
 local REARM_RADIUS = 6
--- Ghosts only exist this close, the nearest few
+-- Only the nearest few stains get a ghost
 local PREPARE_RADIUS = 25
 local RELEASE_RADIUS = 35
 local MAX_PREPARED = 4
 local PREPARE_INTERVAL = 0.25
+local TRIGGER2 = TRIGGER_RADIUS * TRIGGER_RADIUS
+local REARM2 = REARM_RADIUS * REARM_RADIUS
+local PREPARE2 = PREPARE_RADIUS * PREPARE_RADIUS
+local RELEASE2 = RELEASE_RADIUS * RELEASE_RADIUS
 
+local enabled = false
 local world
 local level_template, level_name
 local clock = 0
+local wake, last_wake = 0, 0
 local next_prepare = 0
 local stains = {}
--- The ones with a ghost or about to get one, so not every stain is gone through every frame
-local near_stains = {}
+local chosen, chosen_count = {}, 0
 
 -- The mission manager comes a few init steps before the extension systems the ghosts need
 local function mission()
@@ -69,8 +69,10 @@ local function remove_stain(index)
     store.remove_clip(stain)
 end
 
-local function within(spot, x, y, z, radius)
-    return (x - spot[1]) ^ 2 + (y - spot[2]) ^ 2 < radius ^ 2 and math.abs(z - spot[3]) < TRIGGER_HEIGHT
+local function within(spot, x, y, z)
+    local dx, dy = x - spot[1], y - spot[2]
+
+    return dx * dx + dy * dy < TRIGGER2 and math.abs(z - spot[3]) < TRIGGER_HEIGHT
 end
 
 local function add_stain(stain)
@@ -78,7 +80,7 @@ local function add_stain(stain)
 
     if not mod:get("stack_ghosts") then
         for i = #stains, 1, -1 do
-            if within(stains[i].position, x, y, z, TRIGGER_RADIUS) then
+            if within(stains[i].position, x, y, z) then
                 remove_stain(i)
             end
         end
@@ -93,59 +95,89 @@ local function add_stain(stain)
     store.write(stains)
 end
 
--- Ones that played already make room for the rest of the pile
-local function rank(stain)
-    return stain.ghost and ghost.playing(stain) and 0 or stain.armed and 1 or 2
-end
-
 local function before(a, b)
     if a.rank ~= b.rank then
         return a.rank < b.rank
     end
 
-    return a.distance < b.distance
+    return a.distance2 < b.distance2
+end
+
+-- A stain pushed out of the list loses its ghost
+local function choose(stain)
+    local n = chosen_count
+
+    if n == MAX_PREPARED then
+        local last = chosen[n]
+
+        if not before(stain, last) then
+            if stain.ghost then
+                ghost.stop(stain)
+            end
+
+            return
+        end
+
+        if last.ghost then
+            ghost.stop(last)
+        end
+    else
+        n = n + 1
+        chosen_count = n
+    end
+
+    while n > 1 and before(stain, chosen[n - 1]) do
+        chosen[n] = chosen[n - 1]
+        n = n - 1
+    end
+
+    chosen[n] = stain
 end
 
 -- One new ghost at a time, so they never spawn in the same frame
 local function prepare(x, y, z)
-    near_stains = {}
+    local old_count = chosen_count
 
-    for _, stain in ipairs(stains) do
+    chosen_count = 0
+
+    for i = 1, #stains do
+        local stain = stains[i]
         local spot = stain.position
-        local distance = math.sqrt((x - spot[1]) ^ 2 + (y - spot[2]) ^ 2 + (z - spot[3]) ^ 2)
+        local dx, dy, dz = x - spot[1], y - spot[2], z - spot[3]
+        local distance2 = dx * dx + dy * dy + dz * dz
+        local playing = stain.ghost and ghost.playing(stain)
 
-        if distance > REARM_RADIUS then
+        if distance2 > REARM2 then
             stain.armed = true
         end
 
-        stain.distance = distance
-        stain.rank = rank(stain)
+        stain.distance2 = distance2
+        -- Stains that already played go last so the others get a ghost first
+        stain.rank = playing and 0 or stain.armed and 1 or 2
 
-        if stain.rank == 0 or not stain.skip and distance < (stain.ghost and RELEASE_RADIUS or PREPARE_RADIUS) then
-            near_stains[#near_stains + 1] = stain
-        else
-            hide_stain(stain)
+        if playing or not stain.skip and distance2 < (stain.ghost and RELEASE2 or PREPARE2) then
+            choose(stain)
+        elseif stain.ghost then
+            ghost.stop(stain)
         end
     end
 
-    table.sort(near_stains, before)
+    for i = chosen_count + 1, old_count do
+        chosen[i] = nil
+    end
 
-    local spawned = false
+    for i = 1, chosen_count do
+        local stain = chosen[i]
 
-    for i, stain in ipairs(near_stains) do
-        if i > MAX_PREPARED then
-            if stain.ghost and not ghost.playing(stain) then
-                hide_stain(stain)
-            end
-        elseif not stain.ghost and not spawned then
+        if not stain.ghost then
             local loaded = store.load_clip(stain)
 
             if loaded then
                 ghost.prepare(stain, loaded)
-                spawned = true
-            else
-                stain.skip = "cant load"
+                return
             end
+
+            stain.skip = "cant load"
         end
     end
 end
@@ -156,8 +188,10 @@ local function approach(x, y, z)
         prepare(x, y, z)
     end
 
-    for _, stain in ipairs(near_stains) do
-        if stain.ghost and stain.armed and ghost.ready(stain) and not ghost.playing(stain) and within(stain.position, x, y, z, TRIGGER_RADIUS) then
+    for i = 1, chosen_count do
+        local stain = chosen[i]
+
+        if stain.ghost and stain.armed and ghost.ready(stain) and not ghost.playing(stain) and within(stain.position, x, y, z) then
             stain.armed = false
             ghost.play(stain, clock)
         end
@@ -172,8 +206,8 @@ local function leave()
 
     -- Units of a world thats already gone cant be destroyed again
     if world_exists then
-        for _, other in ipairs(stains) do
-            hide_stain(other)
+        for i = 1, #stains do
+            hide_stain(stains[i])
         end
     end
 
@@ -181,15 +215,22 @@ local function leave()
     native.forget()
     native.reset()
     memory.clear()
-    stains, near_stains = {}, {}
+    stains, chosen, chosen_count = {}, {}, 0
     world = nil
 end
 
-local function enter(new_world, level)
+local function enter()
+    local new_world, level = mission()
+
+    if not new_world or new_world == world then
+        return
+    end
+
+    leave()
     world = new_world
     stains = store.load(level)
 
-    -- Max stains may have gone down since
+    -- The max stains setting may have been lowered since
     if #stains > mod:get("max_stains") then
         while #stains > mod:get("max_stains") do
             remove_stain(1)
@@ -199,6 +240,7 @@ local function enter(new_world, level)
     end
 
     ghost.enter(world, stains[#stains])
+    wake, last_wake = clock, clock
 end
 
 -- Callbacks
@@ -213,44 +255,47 @@ end
 mod.on_game_state_changed = function(status, state_name)
     if status == "exit" and (state_name == "StateGameplay" or state_name == "GameplayStateRun") then
         leave()
+    elseif status == "enter" and state_name == "GameplayStateRun" and enabled then
+        enter()
     end
 end
 
+mod.on_enabled = function()
+    enabled = true
+    enter()
+end
+
 mod.on_disabled = function()
+    enabled = false
     leave()
 end
 
+-- Only runs when the dll asks for it
 mod.update = function(dt)
-    if not mod:is_enabled() then
+    if not world then
         return
     end
 
     clock = clock + dt
 
-    local new_world, new_level = mission()
-
-    if new_world ~= world then
-        leave()
-
-        if new_world then
-            enter(new_world, new_level)
-        end
-    end
-
-    if not world then
+    if clock < wake then
         return
     end
 
-    local stain = memory.update(clock)
+    local x, y, z
+    local elapsed = clock - last_wake
+
+    last_wake = clock
+    wake, x, y, z = native.frame(clock)
+
+    local stain = memory.update(clock, x, y, z)
 
     if stain then
         stain.skip = "next run"
         add_stain(stain)
     end
 
-    local x, y, z = native.frame(clock)
-
-    ghost.update(near_stains, dt, clock)
+    ghost.update(chosen, chosen_count, elapsed, clock)
 
     if x then
         approach(x, y, z)
@@ -274,7 +319,7 @@ local function state_of(stain)
         return ghost.ready(stain) and "ready" or "loading"
     end
 
-    return stain.distance < PREPARE_RADIUS and "waiting" or "too far"
+    return stain.distance2 < PREPARE2 and "waiting" or "too far"
 end
 
 mod:command("bloodstains_clear", mod:localize("command_clear"), function()
@@ -286,7 +331,7 @@ mod:command("bloodstains_clear", mod:localize("command_clear"), function()
         remove_stain(i)
     end
 
-    near_stains = {}
+    chosen, chosen_count = {}, 0
     store.write(stains)
 end)
 
@@ -303,18 +348,19 @@ end)
 mod:command("bloodstains_list", mod:localize("command_list"), function()
     local sorted = {}
 
-    for i, stain in ipairs(stains) do
-        sorted[i] = stain
+    for i = 1, #stains do
+        sorted[i] = stains[i]
     end
 
     table.sort(sorted, function(a, b)
-        return (a.distance or 0) < (b.distance or 0)
+        return (a.distance2 or 0) < (b.distance2 or 0)
     end)
 
-    for _, stain in ipairs(sorted) do
+    for i = 1, #sorted do
+        local stain = sorted[i]
         local class = stain.look:match('"archetype":"([^"]+)"')
 
-        mod:echo("%.0f m, %s, %s, %s", stain.distance or 0, class, stain.killer and stain.killer.breed or "no killer", state_of(stain))
+        mod:echo("%.0f m, %s, %s, %s", math.sqrt(stain.distance2 or 0), class, stain.killer and stain.killer.breed or "no killer", state_of(stain))
     end
 
     if #sorted == 0 then

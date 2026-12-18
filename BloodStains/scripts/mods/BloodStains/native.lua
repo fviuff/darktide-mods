@@ -4,17 +4,18 @@ local ffi = Mods.lua.ffi
 pcall(ffi.cdef, [[
         int bloodstains_start(void);
         const char *bloodstains_error(void);
-        void bloodstains_follow(uint32_t handle, float seconds);
-        int bloodstains_frame(double now, float *you);
-        void bloodstains_watch(uint32_t handle, float distance);
-        int bloodstains_keep(double from, double to, const float *reach, uint32_t killer, double killer_from, const float *killer_reach);
+        void bloodstains_follow(const void *unit, float seconds);
+        double bloodstains_frame(double now, float *you);
+        void bloodstains_watch(const void **units, int count);
+        int bloodstains_recorded(const void *unit);
+        int bloodstains_keep(double from, double to, const float *radius, const void *killer, double killer_from, const float *killer_radius);
         int bloodstains_save(int kept, const char *path);
         void bloodstains_drop(int kept);
         void bloodstains_forget(void);
         void bloodstains_reset(void);
         int bloodstains_load(const char *path);
         int bloodstains_clip(int loaded, int which, float *out);
-        int bloodstains_play(int loaded, int which, uint32_t handle, double start);
+        int bloodstains_play(int loaded, int which, const void *unit, double start);
         void bloodstains_stop(int playing);
         void bloodstains_unload(int loaded);
         const char *bloodstains_folder(const char *name);
@@ -29,6 +30,9 @@ if lib.bloodstains_start() == 0 then
     return { error = ffi.string(lib.bloodstains_error()) }
 end
 
+local bloodstains_frame = lib.bloodstains_frame
+local bloodstains_watch = lib.bloodstains_watch
+
 local BONE_SIZE = 0.04
 local WEAPON_SIZE = 0.5
 local HANDS = { "j_leftweaponattach", "j_rightweaponattach" }
@@ -42,71 +46,100 @@ local HELPERS = {
 
 local native = {}
 local clip_info = ffi.new("float[8]")
-local you = ffi.new("float[3]")
+local you = ffi.new("float[4]")
 local read_out = ffi.new("const char *[1]")
-
--- A lua unit is a light userdata holding handle x 4 + 1
-function native.handle(unit)
-    return unit and math.floor(tonumber(ffi.cast("uintptr_t", unit)) / 4) or 0
-end
+local watched, watched_size = ffi.new("const void *[16]"), 16
+-- A breed always has the same skeleton
+local radius_by_breed = {}
 
 function native.follow(unit, seconds)
-    lib.bloodstains_follow(native.handle(unit), seconds)
+    lib.bloodstains_follow(unit, seconds)
 end
 
 function native.frame(now)
-    if lib.bloodstains_frame(now, you) ~= 0 then
-        return you[0], you[1], you[2]
+    local wake = bloodstains_frame(now, you)
+
+    if you[3] ~= 0 then
+        return wake, you[0], you[1], you[2]
     end
+
+    return wake
 end
 
-function native.watch(unit, distance)
-    lib.bloodstains_watch(native.handle(unit), distance)
+function native.watch(units, count)
+    if count > watched_size then
+        watched, watched_size = ffi.new("const void *[?]", count), count
+    end
+
+    for i = 1, count do
+        watched[i - 1] = units[i]
+    end
+
+    bloodstains_watch(watched, count)
 end
 
--- How far everything hanging on a bone reaches, turning it wrong moves all of that. 0 leaves it out
-local function reach_of(unit)
+function native.recorded(unit)
+    return lib.bloodstains_recorded(unit) ~= 0
+end
+
+-- Radius of everything attached to a bone, its rotation error moves all of that. 0 skips the bone
+local function radius_of(unit, breed)
+    local radius = radius_by_breed[breed]
+
+    if radius then
+        return radius
+    end
+
     local nodes = Unit.num_scene_graph_items(unit)
-    local reach, hidden = ffi.new("float[?]", nodes), {}
+    local parents, hidden = {}, {}
+
+    radius = ffi.new("float[?]", nodes)
 
     for i = 0, nodes - 1 do
-        reach[i] = BONE_SIZE
+        radius[i] = BONE_SIZE
     end
 
-    for _, name in ipairs(HANDS) do
-        if Unit.has_node(unit, name) then
-            reach[Unit.node(unit, name) - 1] = WEAPON_SIZE
+    for i = 1, #HANDS do
+        if Unit.has_node(unit, HANDS[i]) then
+            radius[Unit.node(unit, HANDS[i]) - 1] = WEAPON_SIZE
         end
     end
 
-    for _, name in ipairs(HELPERS) do
-        if Unit.has_node(unit, name) then
-            hidden[Unit.node(unit, name)] = true
+    for i = 1, #HELPERS do
+        if Unit.has_node(unit, HELPERS[i]) then
+            hidden[Unit.node(unit, HELPERS[i])] = true
         end
     end
 
     -- Parents come before their children
     for node = 2, nodes do
-        hidden[node] = hidden[node] or hidden[Unit.scene_graph_parent(unit, node)]
+        local parent = Unit.scene_graph_parent(unit, node)
+
+        parents[node] = parent
+        hidden[node] = hidden[node] or hidden[parent]
     end
 
     for node = nodes, 2, -1 do
-        local parent = Unit.scene_graph_parent(unit, node)
+        local parent = parents[node]
 
         if hidden[node] then
-            reach[node - 1] = 0
+            radius[node - 1] = 0
         elseif parent then
-            local along = reach[node - 1] + Vector3.distance(Unit.world_position(unit, node), Unit.world_position(unit, parent))
+            local along = radius[node - 1] + Vector3.distance(Unit.world_position(unit, node), Unit.world_position(unit, parent))
 
-            reach[parent - 1] = math.max(reach[parent - 1], along)
+            if along > radius[parent - 1] then
+                radius[parent - 1] = along
+            end
         end
     end
 
-    return reach
+    radius_by_breed[breed] = radius
+
+    return radius
 end
 
-function native.keep(from, to, unit, killer, killer_from)
-    local kept = lib.bloodstains_keep(from, to, reach_of(unit), native.handle(killer), killer_from, killer and reach_of(killer))
+function native.keep(from, to, unit, breed, killer, killer_breed, killer_from)
+    local kept = lib.bloodstains_keep(from, to, radius_of(unit, breed), killer, killer_from, killer and radius_of(killer, killer_breed))
 
     return kept >= 0 and kept or nil
 end
@@ -144,7 +177,7 @@ function native.clip(loaded, which)
 end
 
 function native.play(loaded, which, unit, start)
-    local playing = lib.bloodstains_play(loaded, which, native.handle(unit), start)
+    local playing = lib.bloodstains_play(loaded, which, unit, start)
 
     return playing >= 0 and playing or nil
 end
